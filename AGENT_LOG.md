@@ -24,6 +24,8 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - **Goal:** Implement local sign-in and the database-backed upcoming sessions list (AC-1, AC-9, AC-10, AC-11).
 - **Delegated:** Implementation plan and code for Slice 1.
 - **Changed in review:**
+  - Renamed `src/data/db.js` to `src/data/db.mjs` instead of adding `"type": "module"` to `package.json`, keeping `mcp-server/server.js` intact, and recorded the decision in `SPEC.md`.
+  - Changed the seed guard in `src/data/db.mjs` from `!== 'production'` to an explicit allowlist (`['development', 'test'].includes(process.env.NODE_ENV)`).
   - Replaced `src/data/schema.sql` with numbered migrations, split into `migrations/sqlite/0001_init.sql` and `migrations/postgres/0001_init.sql` for primary-key portability (`INTEGER PRIMARY KEY` vs `GENERATED ALWAYS AS IDENTITY`).
   - Renamed `groups` to `study_groups` to avoid Postgres reserved-word conflicts.
   - Removed unrequested `users.name` and `sessions.location_or_link` columns.
