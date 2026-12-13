@@ -8,14 +8,16 @@ See `SPEC.md` for goals, non-goals and acceptance criteria.
 
 ## Commands
 <!-- How to install, run, test. Keep these exact and working. -->
-- Install: 
-- Run: 
-- Test: 
-- Coverage: 
-- MCP server: 
+- Install: npm install
+- Run: npm run --silent mcp
+- Test:
+- Coverage:
+- MCP server: npm run --silent mcp
 
 ## Conventions
 <!-- Folder layout, naming, where business rules live, how errors are returned to the client. -->
+- Folder layout: `src/routes/` (Express HTTP route handlers), `src/services/` (business rules and model calls), `src/data/` (SQLite/PostgreSQL queries and migrations), `public/` (plain HTML/CSS/JS UI), `mcp-server/` (MCP protocol server), and `tests/` (unit and API tests).
+- Layering and errors: HTTP routes parse requests and map service results to status codes; `src/services/` holds all business rules (including capacity, clash checks, and authorization) and throws typed domain errors; only `src/data/` runs SQL.
 
 ## Layers
 <!-- Fill in the file or folder for each layer. -->
@@ -30,7 +32,7 @@ that talks to the database directly is a second, unguarded way into your data: n
 
 ## The model feature
 <!-- Provider, env var, and the call site. -->
-- The provider is named in exactly one file: 
+- The provider is named in exactly one file:
 - The key comes from an environment variable and is never committed or logged.
 - Every call has a timeout and a deterministic fallback, so the app still works when the provider is down or rate-limited.
 - The model's output is re-checked against real data before anything is saved or shown.
