@@ -128,6 +128,17 @@ const lines = readline.createInterface({ input: process.stdin });
 lines.on('line', (line) => {
   if (!line.trim()) return;
   console.error('got: ' + line);
-  const reply = handle(JSON.parse(line));
+  let msg;
+  try {
+    msg = JSON.parse(line);
+  } catch {
+    send({
+      jsonrpc: '2.0',
+      id: null,
+      error: { code: -32700, message: 'Parse error' },
+    });
+    return;
+  }
+  const reply = handle(msg);
   if (reply) send(reply);
 });

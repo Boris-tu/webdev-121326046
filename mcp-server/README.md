@@ -56,4 +56,4 @@ npm run --silent mcp
 
 ## The description experiment
 <!-- Three sentences: what you changed in the description, whether the model chose the tool differently, and why you think so. -->
-I changed `find_lecture`'s description from explicitly mentioning course lectures, titles, and topics to the vague line "Look up a numbered item from the local JSON data file." In a fresh Gemini session asking what lecture 7 covers, the model still chose `find_lecture` and returned the exact title and topics from `lectures.json`. This happened because the tool's name (`find_lecture`) and its `number` parameter schema still gave the model enough signal to match a numbered lecture lookup.
+I changed `find_lecture`'s description from explicitly mentioning course lectures, titles, and topics to the vague line "Look up a numbered item from the local JSON data file." In a fresh Gemini session asking what lecture 7 covers, the model still chose `find_lecture` and returned the exact title and topics from `lectures.json`. I think this happened because the tool's name (find_lecture) and its number parameter schema still gave the model enough signal to match a numbered lecture lookup.
