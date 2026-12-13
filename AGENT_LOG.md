@@ -35,5 +35,5 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
   - Required automated tests with criterion IDs in test titles (`AC-1`, `AC-9`, `AC-10`, `AC-11`), including an automated DB-delete test for AC-11, and wired `package.json` so `npm test` runs `node --test tests/slice1.test.js`.
   - Added `SESSION_SECRET` with a placeholder value to `.env.example`.
   - Confirmed route handlers only parse requests and map service results to status codes, keeping all rules in `src/services/`.
-- **Checkpoint:** Pending implementation and `npm test`.
-- **Went wrong:** Gemini CLI hit its daily free-tier quota limit during Step 1. Wrote `src/data/db.js` by hand to keep moving.
+- **Checkpoint:** Passed. `npm test` runs 4/4 automated tests (`AC-1`, `AC-9`, `AC-10`, `AC-11`) in `tests/slice1.test.js`; `mcp-server` remains 12/12.
+- **Went wrong:** Gemini CLI hit its daily free-tier quota limit during Step 1. Wrote the data access layer, services, Express routes, HTML screens, and `tests/slice1.test.js` by hand to finish Slice 1.

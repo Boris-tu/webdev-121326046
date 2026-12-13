@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Upcoming Sessions — Study Groups</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    ul { list-style: none; padding: 0; }
+    li { border: 1px solid #ccc; border-radius: 6px; padding: 1rem; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Upcoming Study Sessions</h1>
+    <ul id="sessions-list" aria-live="polite">
+      <li>Loading sessions...</li>
+    </ul>
+  </main>
+  <script>
+    async function loadSessions() {
+      const list = document.getElementById('sessions-list');
+      const res = await fetch('/api/sessions');
+      if (res.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
+      const sessions = await res.json();
+      list.innerHTML = '';
+      if (sessions.length === 0) {
+        list.innerHTML = '<li>No upcoming sessions.</li>';
+        return;
+      }
+      for (const s of sessions) {
+        const li = document.createElement('li');
+        const start = new Date(s.start_time).toLocaleString();
+        const end = new Date(s.end_time).toLocaleString();
+        li.textContent = `${s.group_title} — ${start} to ${end} — Free places: ${s.free_places}`;
+        list.appendChild(li);
+      }
+    }
+    loadSessions();
+  </script>
+</body>
+</html>

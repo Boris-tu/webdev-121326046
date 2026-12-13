@@ -73,7 +73,7 @@ Plain HTML, CSS, and vanilla JavaScript. Four screens: sign in, the list of stud
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
 | Criterion | Test |
 | --- | --- |
-| AC-1 |  |
+| AC-1 | `tests/slice1.test.js` — `AC-1 /sessions returns only upcoming sessions whose start time is in the future` |
 | AC-2 |  |
 | AC-3 |  |
 | AC-4 |  |
@@ -81,9 +81,12 @@ Plain HTML, CSS, and vanilla JavaScript. Four screens: sign in, the list of stud
 | AC-6 |  |
 | AC-7 |  |
 | AC-8 |  |
-| AC-9 |  |
-| AC-10 |  |
-| AC-11 |  |
+| AC-9 | `tests/slice1.test.js` — `AC-9 visitor opening /sessions without signing in is redirected to /login` |
+| AC-10 | `tests/slice1.test.js` — `AC-10 signed-in member sees seeded upcoming sessions with group title, time window, and free places` |
+| AC-11 | `tests/slice1.test.js` — `AC-11 deleting a session row in the database removes it from /api/sessions` |
 
 ## Spec vs result
 <!-- After the agent builds the slice: which criteria passed, which it missed or reinterpreted, and what you changed in this spec because of it. -->
+- **Passed:** AC-1, AC-9, AC-10, and AC-11 all pass via `npm test` (`tests/slice1.test.js`).
+- **Missed or reinterpreted:** The agent's initial Slice 1 plan used `schema.sql` instead of a numbered migration, added an unrequested `/logout` route, omitted an explicit past-session check for AC-1, and used `NODE_ENV !== 'production'` as the seed guard.
+- **Spec changes made:** Recorded under `## Constraints` that migrations live in parallel `migrations/sqlite/` and `migrations/postgres/` folders, `registrations.session_id` uses `ON DELETE CASCADE`, `users.password_hash` is nullable for Google-only accounts (with local sign-in requiring a non-null hash), and ES modules in `src/` use `.mjs` so `mcp-server/server.js` stays CommonJS.
