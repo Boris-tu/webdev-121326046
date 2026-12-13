@@ -1,61 +1,85 @@
-# <Project name>
+# Study Groups
 
 <!-- Exercise 2. Write the non-goals first. Every acceptance criterion must be checkable in under a minute.
      Keep these headings exactly as they are: the self-checks look for them by name.
      The full target is on the course site under Resources → The course project. -->
 
 ## Project option
-<!-- One line: lab booking, study groups, club events, or the own project the lecturer approved. -->
+Study groups.
 
 ## Goals
+- A member signs in, browses study groups and upcoming sessions, and joins one that has free places and does not clash with their schedule.
+- An organizer creates a study group, schedules time-boxed sessions without group clashes, and sees who registered for each session.
+- A member or organizer can generate a suggested study agenda for a session using an AI model with a reliable fallback.
 
 ## Non-goals
+- No real-time chat, video calls, or file/notes sharing inside study groups.
+- No external calendar sync (Google Calendar/iCal) or email/push notifications.
+- No mobile app: one web UI that also works on a phone screen and with a keyboard alone.
 
 ## Constraints
+- Node with Express, SQLite locally and PostgreSQL (Neon) in production, with plain HTML, CSS, and JavaScript in the UI.
+- Passwords are stored only as a bcrypt hash, never as readable text.
+- Strict layering: HTTP routes and MCP tools call the same service functions; only the data-access layer executes SQL.
 
 ## The model feature
-<!-- Which model, which modality, and what it does for a user.
-     Name three things or the check fails: the input it receives, the output it produces,
-     and what happens when the model is slow, rate-limited or wrong. -->
-- Model:
-- Input:
-- Output:
-- When it fails:
+- Model: Gemini 2.5 Flash, text, called from `services/agenda.js` and nowhere else.
+- Input: the study group topic, session duration in minutes, and optional goal notes—never any member's email or personal data.
+- Output: a suggested time-boxed study agenda, clearly labelled as a suggestion and validated against the session's duration.
+- When it fails: no key, a timeout (`AbortSignal.timeout`), or a 429 rate limit all return a deterministic fallback template (Intro 10%, Core Practice 70%, Review 20%) with a readable note saying the AI service is unavailable, while the rest of the screen keeps working.
 
 ## Auth
-<!-- Local sign-in plus at least one provider. Say how an account signing in both ways stays one account. -->
-- Local:
-- Provider:
-- Linking:
+- Local: e-mail and password, stored as a bcrypt hash, with an HTTP-only session cookie.
+- Provider: Sign in with Google, using the authorization-code flow on the server.
+- Linking: matched on Google's account id or verified email. An address Google has not marked as verified is never linked to an existing local account.
 
 ## MCP tools
-<!-- At least three tools your own MCP server exposes over this project's data.
-     Each tool calls the same service functions the HTTP API calls, so the same rules apply.
-     A description shorter than 20 characters is not a description. -->
 | Tool | What it does | Who may call it |
 | --- | --- | --- |
-|  |  |  |
+| `upcoming_sessions` | Lists upcoming study sessions with their group name, time window, and free places left | anyone |
+| `my_sessions` | Lists the upcoming study sessions the signed-in member is currently registered for | the token's owner |
+| `join_session` | Registers the member for a session, enforcing capacity and both group and member clash rules | the token's owner |
+| `cancel_session` | Cancels an existing study session and frees all registrations for that group | the group's organizer |
 
 ## UI
-<!-- Stack, and the three or more screens. The graded checklist lives in docs/UI.md. -->
+Plain HTML, CSS, and vanilla JavaScript. Four screens: sign in, the list of study groups and upcoming sessions, one session's detail view with join/leave and AI agenda suggestion, and create group/session. The checklist is in `docs/UI.md`.
 
 ## Architecture
-<!-- Exercise 3. One request traced through every layer, naming the file for each one,
-     plus one place where your own code does not match this layering. -->
+<!-- Exercise 3. One request traced through every layer, naming the file for each one, plus one place where your own code does not match this layering. -->
 
 ## Acceptance criteria
 <!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
      test('AC-3 a booking that overlaps another is refused with 409', ...).
      Say who acts, what they see, and what must be true in the database. -->
-- [AC-1] <example> A member who signs up for an event with no free places sees "This event is full", and no new row appears in `registrations`.
+- [AC-1] A signed-in member who opens `/sessions` sees only upcoming sessions whose start time is in the future.
+- [AC-2] A member who tries to join a session with no free places sees "This session is full" (HTTP 409), and no new row appears in `registrations`.
+- [AC-3] An organizer who tries to schedule a session that overlaps an existing session in the same group gets HTTP 409 with a readable clash message, and no new row appears in `sessions`.
+- [AC-4] A member who tries to join a session that overlaps another session they are already registered for gets HTTP 409 with a readable clash message, and no new row appears in `registrations`.
+- [AC-5] An organizer who opens their group's session sees the list of registered members, while a regular member who attempts to edit or cancel that session gets HTTP 403 and `sessions` remains unchanged.
+- [AC-6] Signing in with Google using a verified email that already has a password account signs into that same account: no second row appears in `users`.
+- [AC-7] With no model key set or when the provider times out, requesting a study agenda returns the deterministic fallback template and shows a readable notice, without breaking the page.
+- [AC-8] The MCP tool `join_session` refuses a full or clashing session with the same error message the HTTP API returns, and leaves `registrations` unchanged.
 
-### Slice 1: sign-in and <list screen>
+### Slice 1: sign-in and the upcoming sessions list
+- [AC-9] A visitor who opens `/sessions` without signing in is redirected to `/login`.
+- [AC-10] After signing in with a seeded account, `/sessions` shows the seeded upcoming sessions with their group title, time window, and free places.
+- [AC-11] Deleting one session row in the database and reloading `/sessions` removes that session from the screen.
 
 ## Traceability
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
 | Criterion | Test |
 | --- | --- |
 | AC-1 |  |
+| AC-2 |  |
+| AC-3 |  |
+| AC-4 |  |
+| AC-5 |  |
+| AC-6 |  |
+| AC-7 |  |
+| AC-8 |  |
+| AC-9 |  |
+| AC-10 |  |
+| AC-11 |  |
 
 ## Spec vs result
 <!-- After the agent builds the slice: which criteria passed, which it missed or reinterpreted, and what you changed in this spec because of it. -->
