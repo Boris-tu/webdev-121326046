@@ -56,3 +56,4 @@ npm run --silent mcp
 
 ## The description experiment
 <!-- Three sentences: what you changed in the description, whether the model chose the tool differently, and why you think so. -->
+I changed find_lecture's description from explicitly mentioning course lectures, titles, and topics to the vague line "Look up a numbered item from the local JSON data file." In a fresh Gemini session asking what lecture 7 covers, the model [called search_lectures instead / answered without calling find_lecture / still called find_lecture]. This shows that the model relies heavily on domain keywords in the tool description to match a user's question to the right tool.
