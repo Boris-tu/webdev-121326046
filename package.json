@@ -7,7 +7,7 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test tests/slice1.test.js",
     "mcp": "node mcp-server/server.js"
   },
   "repository": {
@@ -20,5 +20,10 @@
   "bugs": {
     "url": "https://github.com/Boris-tu/webdev-121326046/issues"
   },
-  "homepage": "https://github.com/Boris-tu/webdev-121326046#readme"
+  "homepage": "https://github.com/Boris-tu/webdev-121326046#readme",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "better-sqlite3": "^13.2.0",
+    "dotenv": "^18.0.10"
+  }
 }

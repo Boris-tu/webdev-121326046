@@ -21,6 +21,10 @@ Study groups.
 - Node with Express, SQLite locally and PostgreSQL (Neon) in production, with plain HTML, CSS, and JavaScript in the UI.
 - Passwords are stored only as a bcrypt hash, never as readable text.
 - Strict layering: HTTP routes and MCP tools call the same service functions; only the data-access layer executes SQL.
+- Application ES modules under `src/` use the `.mjs` extension (starting with `src/data/db.mjs`) rather than adding `"type": "module"` to `package.json`, so CommonJS scripts like `mcp-server/server.js` continue to run without changes.
+- Database migrations are maintained in parallel folders (`migrations/sqlite/` and `migrations/postgres/`) with identical tables and constraints to handle primary-key syntax differences between SQLite and Postgres.
+- Deleting a session cascades to its registrations (`ON DELETE CASCADE` on `registrations.session_id`) so AC-11 session deletion succeeds without foreign-key errors, accepting that associated sign-up records are removed with the session.
+- `users.password_hash` is nullable to support Google-only accounts, but the authentication service must require a non-null password hash for every local sign-in.
 
 ## The model feature
 - Model: Gemini 2.5 Flash, text, called from `services/agenda.js` and nowhere else.
