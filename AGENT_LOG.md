@@ -12,6 +12,7 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Changed by hand:
 
 -->
+
 ## 2026-12-13 · Exercise 1 — Connect Gemini CLI to MCP server
 
 - **Goal:** Connect Gemini CLI to the hand-written MCP server.
@@ -38,7 +39,8 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - **Checkpoint:** Passed. `npm test` runs 4/4 automated tests (`AC-1`, `AC-9`, `AC-10`, `AC-11`) in `tests/slice1.test.js`; `mcp-server` remains 12/12.
 - **Went wrong:** Gemini CLI hit its daily free-tier quota limit during Step 1. Wrote the data access layer, services, Express routes, HTML screens, and `tests/slice1.test.js` by hand to finish Slice 1.
 
-## Exercise 3 — Slice 2 (AC-2, AC-3, AC-4, AC-5)
+## 2026-12-14 · Exercise 3 — Slice 2 (AC-2, AC-3, AC-4, AC-5)
+
 - **Author:** Code drafted with Gemini, then reviewed, applied, and tested locally by me (`54cd64a`).
 - **Commit history note:** Commit `54cd64a` was way too big (881 lines covering multiple ACs and screens at once) instead of one small commit per working step. I am leaving git history as-is rather than rewriting it, and for the rest of Exercise 3 (Google Auth, AI agenda, MCP tools) I will log the plan here first and split the work into small commits.
 - **What the agent did that I did not ask for:**
@@ -52,22 +54,31 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
   - **AC-5 (organizer permissions):** `getSessionDetail` checks if the logged-in user matches the group's `organizer_id` and only includes the `registrations` list if they do. `scheduleSession`, `editSession`, and `cancelSession` all check `organizer_id` and return `403` if a regular member tries to call them.
 - **Known gap found in review:** The capacity and overlap checks run in JS before the `INSERT`, not inside a database transaction. If two requests hit the server at the exact same time, both could pass the check before either writes. I noted this in `SPEC.md`.
 - **Checkpoint:** `npm test` passed 8/8 (`tests/slice1.test.js` and `tests/sessions.test.js`).
-## Exercise 3 — Slice 3 (AI Study Agenda — AC-7)
+
+## 2026-12-14 · Exercise 3 — Slice 3 (AI Study Agenda — AC-7)
+
 - **Plan:**
   1. Add `src/services/agenda.mjs` to generate a suggested study agenda using Gemini (`generativelanguage.googleapis.com`) with an `AbortSignal.timeout` and a deterministic fallback (10% review / 70% core work / 20% wrap-up) when the key is missing, the call fails, or the request times out.
   2. Add `POST /api/sessions/:id/agenda` in `src/routes/sessions.mjs` (auth-protected; delegates directly to the service with no model code in the route).
   3. Add `tests/agenda.test.js` testing `AC-7` with an injected fake `fetch` client (both valid Gemini output and timeout/error fallback, zero real network calls) and update `SPEC.md` traceability.
-- **Changed in review:** (to be filled after verification)
-## Exercise 3 — Slice 4 (MCP Server Tools — AC-8)
+- **Changed in review:** Removed a duplicate `router.delete('/api/sessions/:id')` route that got pasted into `src/routes/sessions.mjs` when wiring the agenda endpoint. Confirmed no model call lives in `src/routes/` and verified all three `AC-7` tests pass with a fake `fetch` client (parsed Gemini JSON, timeout/error fallback, and missing-key fallback).
+- **Checkpoint:** `npm test` passed 11/11; `checks/ex3.mjs` reached 14/18.
+
+## 2026-12-14 · Exercise 3 — Slice 4 (MCP Server Tools — AC-8)
+
 - **Plan:**
   1. Add `upcoming_sessions`, `my_sessions`, `join_session`, and `cancel_session` to `mcp-server/server.js` while keeping `find_lecture` and `search_lectures` intact.
   2. Route every project tool through `src/services/auth.mjs` (to authenticate the caller) and `src/services/sessions.mjs` (so the MCP server enforces the exact same capacity, overlap, and organizer rules as the HTTP API with zero SQL in `mcp-server/`).
   3. Redirect `console.log` to `stderr` inside `mcp-server/server.js` so database migration logs never corrupt the JSON-RPC `stdout` stream.
   4. Add `tests/mcp.test.js` covering `AC-8` (tool calls over stdio, caller auth, and shared service-layer rule enforcement) and update `SPEC.md` traceability.
-- **Changed in review:** (to be filled after verification)
-## Exercise 3 — Slice 5 (Google OAuth & Account Linking — AC-6)
+- **Changed in review:** Verified `console.log` redirection keeps `stdout` strictly JSON-RPC (`mcp-server/check.mjs` passed 12/12) and confirmed `mcp-server/server.js` has no direct database queries and reuses `src/services/auth.mjs` and `src/services/sessions.mjs`.
+- **Checkpoint:** `npm test` passed 12/12; `checks/ex3.mjs` reached 17/18; `mcp-server/check.mjs` passed 12/12.
+
+## 2026-12-14 · Exercise 3 — Slice 5 (Google OAuth & Account Linking — AC-6)
+
 - **Plan:**
   1. Add server-side Google OAuth helpers (`getGoogleAuthUrl`, `exchangeGoogleCode`, `authenticateGoogleProfile`) in `src/services/auth.mjs` using `AbortSignal.timeout(5000)`, linking verified Google emails to existing local accounts without creating a duplicate row, and rejecting unverified emails (`403`).
   2. Add `GET /auth/google` and `GET /auth/google/callback` (with CSRF `state` verification) in `src/routes/auth.mjs` and a "Sign in with Google" link in `public/login.html`.
   3. Add `tests/auth-google.test.js` covering `AC-6` (account linking, unverified rejection, Google-only user with `NULL` password hash, and fake-`fetch` code exchange) and update `SPEC.md` traceability.
-- **Changed in review:** (to be filled after verification)
+- **Changed in review:** Verified `AC-6` links a verified Google email to the existing local user row without creating a second row, rejects unverified emails with `403`, keeps `password_hash` as `NULL` for Google-only users, and passes code-exchange tests with a fake `fetch` client.
+- **Checkpoint:** `npm test` passed 16/16; `checks/ex3.mjs` passed 18/18; `mcp-server/check.mjs` passed 12/12.
