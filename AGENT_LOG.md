@@ -37,3 +37,14 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
   - Confirmed route handlers only parse requests and map service results to status codes, keeping all rules in `src/services/`.
 - **Checkpoint:** Passed. `npm test` runs 4/4 automated tests (`AC-1`, `AC-9`, `AC-10`, `AC-11`) in `tests/slice1.test.js`; `mcp-server` remains 12/12.
 - **Went wrong:** Gemini CLI hit its daily free-tier quota limit during Step 1. Wrote the data access layer, services, Express routes, HTML screens, and `tests/slice1.test.js` by hand to finish Slice 1.
+
+## 2026-12-14 Exercise 3 — Slice 2 (AC-2, AC-3, AC-4, AC-5)
+- **Author:** Drafted with Gemini (AI assistant), applied, reviewed, and verified locally by Boris Ivanov (`54cd64a`).
+- **Scope note:** Expanded beyond the original AC-3/AC-4 plan to include AC-2 (capacity), AC-5 (organizer permissions), edit/cancel routes, and the remaining two UI screens (`create.html`, `session-detail.html`) in a single commit. Future slices will be split into smaller commits with the plan logged beforehand.
+- **Rule review against `SPEC.md`:**
+  - **AC-2 (capacity):** `joinSession` in `src/services/sessions.mjs` checks `session.capacity - session.registered_count <= 0` and throws `409` (`"This session is full"`) before inserting into `registrations`.
+  - **AC-3 (group clash):** `scheduleSession` and `editSession` compare `[start, end)` against existing sessions in the same group via `timesOverlap` (`startA < endB && startB < endA`) and throw `409` before writing to `sessions`.
+  - **AC-4 (member clash):** `joinSession` checks `timesOverlap` against all sessions returned by `listSessionsForUser(userId)` and throws `409` before inserting into `registrations`.
+  - **AC-5 (organizer permissions):** `getSessionDetail` only attaches `registrations` when `row.organizer_id === userId`. `scheduleSession`, `editSession`, and `cancelSession` throw `403` if `organizer_id !== userId`.
+- **Known gap identified in review:** The overlap and capacity checks run in JavaScript before the `INSERT`, not inside a database transaction (`BEGIN IMMEDIATE` / serializable transaction), so two concurrent requests could both pass the check before either writes. Documented in `SPEC.md`.
+- **Checkpoint:** `npm test` passed 8/8 (`tests/slice1.test.js` + `tests/sessions.test.js`).

@@ -74,10 +74,10 @@ Plain HTML, CSS, and vanilla JavaScript. Four screens: sign in, the list of stud
 | Criterion | Test |
 | --- | --- |
 | AC-1 | `tests/slice1.test.js` — `AC-1 /sessions returns only upcoming sessions whose start time is in the future` |
-| AC-2 |  |
-| AC-3 |  |
-| AC-4 |  |
-| AC-5 |  |
+| AC-2 | `tests/sessions.test.js` — `AC-2 joining a full session returns 409 "This session is full" and leaves registrations unchanged` |
+| AC-3 | `tests/sessions.test.js` — `AC-3 scheduling an overlapping session in the same group returns 409 and inserts no row` |
+| AC-4 | `tests/sessions.test.js` — `AC-4 joining a session that overlaps another registered session returns 409 and leaves registrations unchanged` |
+| AC-5 | `tests/sessions.test.js` — `AC-5 organizer sees registered members; regular member gets 403 on edit/cancel and sessions stay unchanged` |
 | AC-6 |  |
 | AC-7 |  |
 | AC-8 |  |
@@ -90,3 +90,4 @@ Plain HTML, CSS, and vanilla JavaScript. Four screens: sign in, the list of stud
 - **Passed:** AC-1, AC-9, AC-10, and AC-11 all pass via `npm test` (`tests/slice1.test.js`).
 - **Missed or reinterpreted:** The agent's initial Slice 1 plan used `schema.sql` instead of a numbered migration, added an unrequested `/logout` route, omitted an explicit past-session check for AC-1, and used `NODE_ENV !== 'production'` as the seed guard.
 - **Spec changes made:** Recorded under `## Constraints` that migrations live in parallel `migrations/sqlite/` and `migrations/postgres/` folders, `registrations.session_id` uses `ON DELETE CASCADE`, `users.password_hash` is nullable for Google-only accounts (with local sign-in requiring a non-null hash), and ES modules in `src/` use `.mjs` so `mcp-server/server.js` stays CommonJS.
+- **Known concurrency gap (Slice 2):** In `src/services/sessions.mjs`, the capacity check (AC-2) and overlap checks (AC-3, AC-4) read existing rows before inserting outside a database transaction. Under concurrent requests, two callers could pass the check simultaneously before either insert commits; fixing this requires wrapping the check-and-insert in a transaction.
