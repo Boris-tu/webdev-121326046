@@ -91,7 +91,7 @@ Plain HTML, CSS, and vanilla JavaScript. Four screens: sign in, the list of stud
 | AC-5 | `tests/sessions.test.js` — `AC-5 organizer sees registered members; regular member gets 403 on edit/cancel and sessions stay unchanged` |
 | AC-6 |  |
 | AC-7 | `tests/agenda.test.js` — `AC-7 returns parsed AI agenda items using a fake client` & `AC-7 falls back to deterministic agenda when the model times out or fails` |
-| AC-8 |  |
+| AC-8 | `tests/mcp.test.js` — `AC-8 lists project tools and enforces auth + service-layer rules over stdio` |
 | AC-9 | `tests/slice1.test.js` — `AC-9 visitor opening /sessions without signing in is redirected to /login` |
 | AC-10 | `tests/slice1.test.js` — `AC-10 signed-in member sees seeded upcoming sessions with group title, time window, and free places` |
 | AC-11 | `tests/slice1.test.js` — `AC-11 deleting a session row in the database removes it from /api/sessions` |
