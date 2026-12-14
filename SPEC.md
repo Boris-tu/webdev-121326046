@@ -90,7 +90,7 @@ Plain HTML, CSS, and vanilla JavaScript. Four screens: sign in, the list of stud
 | AC-4 | `tests/sessions.test.js` — `AC-4 joining a session that overlaps another registered session returns 409 and leaves registrations unchanged` |
 | AC-5 | `tests/sessions.test.js` — `AC-5 organizer sees registered members; regular member gets 403 on edit/cancel and sessions stay unchanged` |
 | AC-6 |  |
-| AC-7 |  |
+| AC-7 | `tests/agenda.test.js` — `AC-7 returns parsed AI agenda items using a fake client` & `AC-7 falls back to deterministic agenda when the model times out or fails` |
 | AC-8 |  |
 | AC-9 | `tests/slice1.test.js` — `AC-9 visitor opening /sessions without signing in is redirected to /login` |
 | AC-10 | `tests/slice1.test.js` — `AC-10 signed-in member sees seeded upcoming sessions with group title, time window, and free places` |

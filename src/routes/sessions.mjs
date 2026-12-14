@@ -1,5 +1,6 @@
 import express from 'express';
 import path from 'node:path';
+import { generateSessionAgenda } from '../services/agenda.mjs';
 import {
   ServiceError,
   cancelSession,
@@ -132,6 +133,17 @@ router.delete('/api/sessions/:id', requireApiAuth, (req, res) => {
   try {
     const result = cancelSession(Number(req.params.id), req.session.user.id);
     return res.json(result);
+  } catch (err) {
+    return handleError(res, err);
+  }
+});
+
+router.post('/api/sessions/:id/agenda', requireApiAuth, async (req, res) => {
+  try {
+    const agenda = await generateSessionAgenda(Number(req.params.id), {
+      goalNotes: req.body?.goal_notes,
+    });
+    return res.json(agenda);
   } catch (err) {
     return handleError(res, err);
   }
