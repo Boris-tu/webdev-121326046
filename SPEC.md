@@ -51,6 +51,17 @@ Plain HTML, CSS, and vanilla JavaScript. Four screens: sign in, the list of stud
 ## Architecture
 <!-- Exercise 3. One request traced through every layer, naming the file for each one, plus one place where your own code does not match this layering. -->
 
+### Request trace: `POST /api/sessions/:id/join`
+1. **UI (`public/session-detail.html`):** When a signed-in member clicks **Join session**, the page sends `POST /api/sessions/:id/join` with the session cookie.
+2. **App entry & middleware (`src/index.mjs`):** Express parses the request body, `express-session` restores `req.session.user` from the cookie, and the router forwards `/api/sessions/:id/join` to `src/routes/sessions.mjs`.
+3. **HTTP route (`src/routes/sessions.mjs`):** `requireApiAuth` checks `req.session.user` (returning `401` if missing). The handler parses `Number(req.params.id)`, passes `(sessionId, req.session.user.id)` to `joinSession` in the service layer, and converts any `ServiceError` into its HTTP status and JSON `{ error }` response.
+4. **Service layer (`src/services/sessions.mjs`):** `joinSession` enforces all business rules—checking that the session exists (`404`), the member is not already registered (`409`), `capacity - registered_count > 0` (`409`, AC-2), and the session does not overlap any session the member is already registered for (`409`, AC-4)—before asking the data layer to insert the registration and returning the updated session.
+5. **Data access layer (`src/data/access.mjs` & `src/data/db.mjs`):** Runs the parameterized SQL queries (`findSessionById`, `findRegistration`, `listSessionsForUser`, `createRegistration`) against the `better-sqlite3` database initialized by `db.mjs`.
+
+### Where the code departs from strict layering
+- `src/services/sessions.mjs` defines `ServiceError(status, message)` with HTTP status codes (`400`, `403`, `404`, `409`) directly inside the service layer instead of throwing transport-agnostic domain error codes that `src/routes/` maps to HTTP statuses.
+- In automated tests (`tests/slice1.test.js` and `tests/sessions.test.js`), tests import `src/data/access.mjs` directly (bypassing the service/HTTP layers) to verify database counts and run `deleteSessionById` for AC-11.
+
 ## Acceptance criteria
 <!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
      test('AC-3 a booking that overlaps another is refused with 409', ...).
