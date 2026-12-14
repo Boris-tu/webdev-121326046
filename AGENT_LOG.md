@@ -65,3 +65,9 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
   3. Redirect `console.log` to `stderr` inside `mcp-server/server.js` so database migration logs never corrupt the JSON-RPC `stdout` stream.
   4. Add `tests/mcp.test.js` covering `AC-8` (tool calls over stdio, caller auth, and shared service-layer rule enforcement) and update `SPEC.md` traceability.
 - **Changed in review:** (to be filled after verification)
+## Exercise 3 — Slice 5 (Google OAuth & Account Linking — AC-6)
+- **Plan:**
+  1. Add server-side Google OAuth helpers (`getGoogleAuthUrl`, `exchangeGoogleCode`, `authenticateGoogleProfile`) in `src/services/auth.mjs` using `AbortSignal.timeout(5000)`, linking verified Google emails to existing local accounts without creating a duplicate row, and rejecting unverified emails (`403`).
+  2. Add `GET /auth/google` and `GET /auth/google/callback` (with CSRF `state` verification) in `src/routes/auth.mjs` and a "Sign in with Google" link in `public/login.html`.
+  3. Add `tests/auth-google.test.js` covering `AC-6` (account linking, unverified rejection, Google-only user with `NULL` password hash, and fake-`fetch` code exchange) and update `SPEC.md` traceability.
+- **Changed in review:** (to be filled after verification)
