@@ -58,3 +58,10 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
   2. Add `POST /api/sessions/:id/agenda` in `src/routes/sessions.mjs` (auth-protected; delegates directly to the service with no model code in the route).
   3. Add `tests/agenda.test.js` testing `AC-7` with an injected fake `fetch` client (both valid Gemini output and timeout/error fallback, zero real network calls) and update `SPEC.md` traceability.
 - **Changed in review:** (to be filled after verification)
+## Exercise 3 — Slice 4 (MCP Server Tools — AC-8)
+- **Plan:**
+  1. Add `upcoming_sessions`, `my_sessions`, `join_session`, and `cancel_session` to `mcp-server/server.js` while keeping `find_lecture` and `search_lectures` intact.
+  2. Route every project tool through `src/services/auth.mjs` (to authenticate the caller) and `src/services/sessions.mjs` (so the MCP server enforces the exact same capacity, overlap, and organizer rules as the HTTP API with zero SQL in `mcp-server/`).
+  3. Redirect `console.log` to `stderr` inside `mcp-server/server.js` so database migration logs never corrupt the JSON-RPC `stdout` stream.
+  4. Add `tests/mcp.test.js` covering `AC-8` (tool calls over stdio, caller auth, and shared service-layer rule enforcement) and update `SPEC.md` traceability.
+- **Changed in review:** (to be filled after verification)
