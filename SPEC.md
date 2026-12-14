@@ -89,7 +89,7 @@ Plain HTML, CSS, and vanilla JavaScript. Four screens: sign in, the list of stud
 | AC-3 | `tests/sessions.test.js` — `AC-3 scheduling an overlapping session in the same group returns 409 and inserts no row` |
 | AC-4 | `tests/sessions.test.js` — `AC-4 joining a session that overlaps another registered session returns 409 and leaves registrations unchanged` |
 | AC-5 | `tests/sessions.test.js` — `AC-5 organizer sees registered members; regular member gets 403 on edit/cancel and sessions stay unchanged` |
-| AC-6 |  |
+| AC-6 | `tests/auth-google.test.js` — `AC-6 verified Google email matching an existing password account signs into the same account with no second row in users` |
 | AC-7 | `tests/agenda.test.js` — `AC-7 returns parsed AI agenda items using a fake client` & `AC-7 falls back to deterministic agenda when the model times out or fails` |
 | AC-8 | `tests/mcp.test.js` — `AC-8 lists project tools and enforces auth + service-layer rules over stdio` |
 | AC-9 | `tests/slice1.test.js` — `AC-9 visitor opening /sessions without signing in is redirected to /login` |
