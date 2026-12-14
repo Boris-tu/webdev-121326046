@@ -38,13 +38,17 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - **Checkpoint:** Passed. `npm test` runs 4/4 automated tests (`AC-1`, `AC-9`, `AC-10`, `AC-11`) in `tests/slice1.test.js`; `mcp-server` remains 12/12.
 - **Went wrong:** Gemini CLI hit its daily free-tier quota limit during Step 1. Wrote the data access layer, services, Express routes, HTML screens, and `tests/slice1.test.js` by hand to finish Slice 1.
 
-## 2026-12-14 Exercise 3 — Slice 2 (AC-2, AC-3, AC-4, AC-5)
-- **Author:** Drafted with Gemini (AI assistant), applied, reviewed, and verified locally by Boris Ivanov (`54cd64a`).
-- **Scope note:** Expanded beyond the original AC-3/AC-4 plan to include AC-2 (capacity), AC-5 (organizer permissions), edit/cancel routes, and the remaining two UI screens (`create.html`, `session-detail.html`) in a single commit. Future slices will be split into smaller commits with the plan logged beforehand.
-- **Rule review against `SPEC.md`:**
-  - **AC-2 (capacity):** `joinSession` in `src/services/sessions.mjs` checks `session.capacity - session.registered_count <= 0` and throws `409` (`"This session is full"`) before inserting into `registrations`.
-  - **AC-3 (group clash):** `scheduleSession` and `editSession` compare `[start, end)` against existing sessions in the same group via `timesOverlap` (`startA < endB && startB < endA`) and throw `409` before writing to `sessions`.
-  - **AC-4 (member clash):** `joinSession` checks `timesOverlap` against all sessions returned by `listSessionsForUser(userId)` and throws `409` before inserting into `registrations`.
-  - **AC-5 (organizer permissions):** `getSessionDetail` only attaches `registrations` when `row.organizer_id === userId`. `scheduleSession`, `editSession`, and `cancelSession` throw `403` if `organizer_id !== userId`.
-- **Known gap identified in review:** The overlap and capacity checks run in JavaScript before the `INSERT`, not inside a database transaction (`BEGIN IMMEDIATE` / serializable transaction), so two concurrent requests could both pass the check before either writes. Documented in `SPEC.md`.
-- **Checkpoint:** `npm test` passed 8/8 (`tests/slice1.test.js` + `tests/sessions.test.js`).
+## Exercise 3 — Slice 2 (AC-2, AC-3, AC-4, AC-5)
+- **Author:** Code drafted with Gemini, then reviewed, applied, and tested locally by me (`54cd64a`).
+- **Commit history note:** Commit `54cd64a` was way too big (881 lines covering multiple ACs and screens at once) instead of one small commit per working step. I am leaving git history as-is rather than rewriting it, and for the rest of Exercise 3 (Google Auth, AI agenda, MCP tools) I will log the plan here first and split the work into small commits.
+- **What the agent did that I did not ask for:**
+  - Expanded Slice 2 past AC-3 and AC-4 to also build AC-2 (capacity), AC-5 (organizer permissions), edit/cancel routes, and two new HTML pages (`public/create.html` and `public/session-detail.html`).
+  - Added a "Generate suggested agenda" button and a `/api/sessions/:id/agenda` fetch call inside `public/session-detail.html` before the AI agenda feature (AC-7) was even implemented.
+  - Bundled all 881 lines into a single commit (`54cd64a`) instead of breaking the work into small per-step commits.
+- **My review of the rules against `SPEC.md`:**
+  - **AC-2 (capacity):** Before adding a registration, `joinSession` subtracts `registered_count` from `capacity`. If it's `0` or less, it stops with a `409` (`"This session is full"`) and doesn't touch the database.
+  - **AC-3 (group overlap):** Both `scheduleSession` and `editSession` pull all existing sessions for that group (excluding the current session when editing) and check `startA < endB && startB < endA`. If any time window overlaps, they throw a `409` so no row gets saved. Back-to-back sessions are allowed because of the strict `<`.
+  - **AC-4 (member overlap):** When a user tries to join, `joinSession` fetches the sessions they are already signed up for and runs the same overlap check. If there is a clash, it returns `409` and leaves `registrations` unchanged.
+  - **AC-5 (organizer permissions):** `getSessionDetail` checks if the logged-in user matches the group's `organizer_id` and only includes the `registrations` list if they do. `scheduleSession`, `editSession`, and `cancelSession` all check `organizer_id` and return `403` if a regular member tries to call them.
+- **Known gap found in review:** The capacity and overlap checks run in JS before the `INSERT`, not inside a database transaction. If two requests hit the server at the exact same time, both could pass the check before either writes. I noted this in `SPEC.md`.
+- **Checkpoint:** `npm test` passed 8/8 (`tests/slice1.test.js` and `tests/sessions.test.js`).
