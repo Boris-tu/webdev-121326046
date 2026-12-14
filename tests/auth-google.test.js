@@ -12,25 +12,25 @@ describe('Google OAuth & account linking (AC-6)', () => {
     db = (await import('../src/data/db.mjs')).default;
   });
 
-  it('AC-6 verified Google email matching an existing password account signs into the same account with no second row in users', () => {
-    const existing = access.findUserByEmail('test@example.com');
+  it('AC-6 verified Google email matching an existing password account signs into the same account with no second row in users', async () => {
+    const existing = await access.findUserByEmail('test@example.com');
     assert.ok(existing);
-    const countBefore = db.prepare('SELECT COUNT(*) AS c FROM users').get().c;
+    const countBefore = Number((await db.get('SELECT COUNT(*) AS c FROM users')).c);
 
-    const user = auth.authenticateGoogleProfile({
+    const user = await auth.authenticateGoogleProfile({
       googleId: 'google-sub-12345',
       email: 'test@example.com',
       emailVerified: true,
     });
 
-    const countAfter = db.prepare('SELECT COUNT(*) AS c FROM users').get().c;
+    const countAfter = Number((await db.get('SELECT COUNT(*) AS c FROM users')).c);
     assert.equal(user.id, existing.id);
     assert.equal(countAfter, countBefore);
-    assert.equal(access.findUserById(existing.id).google_id, 'google-sub-12345');
+    assert.equal((await access.findUserById(existing.id)).google_id, 'google-sub-12345');
   });
 
-  it('refuses to link an unverified Google email to an existing local account', () => {
-    assert.throws(
+  it('refuses to link an unverified Google email to an existing local account', async () => {
+    await assert.rejects(
       () =>
         auth.authenticateGoogleProfile({
           googleId: 'google-unverified-999',
@@ -42,13 +42,13 @@ describe('Google OAuth & account linking (AC-6)', () => {
   });
 
   it('creates a Google-only user with null password_hash who cannot sign in with a local password', async () => {
-    const created = auth.authenticateGoogleProfile({
+    const created = await auth.authenticateGoogleProfile({
       googleId: 'google-only-sub-777',
       email: 'googleonly@example.com',
       emailVerified: true,
     });
 
-    const row = access.findUserById(created.id);
+    const row = await access.findUserById(created.id);
     assert.equal(row.password_hash, null);
     assert.equal(await auth.authenticateLocal('googleonly@example.com', 'anything'), null);
   });

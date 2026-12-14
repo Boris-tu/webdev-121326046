@@ -52,13 +52,17 @@ router.get('/create', requirePageAuth, (req, res) => {
 });
 
 // --- Groups API ---
-router.get('/api/groups', requireApiAuth, (req, res) => {
-  return res.json(getGroups());
+router.get('/api/groups', requireApiAuth, async (req, res) => {
+  try {
+    return res.json(await getGroups());
+  } catch (err) {
+    return handleError(res, err);
+  }
 });
 
-router.post('/api/groups', requireApiAuth, (req, res) => {
+router.post('/api/groups', requireApiAuth, async (req, res) => {
   try {
-    const group = createGroup({ title: req.body.title, organizerId: req.session.user.id });
+    const group = await createGroup({ title: req.body.title, organizerId: req.session.user.id });
     return res.status(201).json(group);
   } catch (err) {
     return handleError(res, err);
@@ -66,13 +70,17 @@ router.post('/api/groups', requireApiAuth, (req, res) => {
 });
 
 // --- Sessions API ---
-router.get('/api/sessions', requireApiAuth, (req, res) => {
-  return res.json(getUpcomingSessions());
+router.get('/api/sessions', requireApiAuth, async (req, res) => {
+  try {
+    return res.json(await getUpcomingSessions());
+  } catch (err) {
+    return handleError(res, err);
+  }
 });
 
-router.post('/api/sessions', requireApiAuth, (req, res) => {
+router.post('/api/sessions', requireApiAuth, async (req, res) => {
   try {
-    const created = scheduleSession({
+    const created = await scheduleSession({
       groupId: Number(req.body.group_id),
       startTime: req.body.start_time,
       endTime: req.body.end_time,
@@ -85,36 +93,36 @@ router.post('/api/sessions', requireApiAuth, (req, res) => {
   }
 });
 
-router.get('/api/sessions/:id', requireApiAuth, (req, res) => {
+router.get('/api/sessions/:id', requireApiAuth, async (req, res) => {
   try {
-    const detail = getSessionDetail(Number(req.params.id), req.session.user.id);
+    const detail = await getSessionDetail(Number(req.params.id), req.session.user.id);
     return res.json(detail);
   } catch (err) {
     return handleError(res, err);
   }
 });
 
-router.post('/api/sessions/:id/join', requireApiAuth, (req, res) => {
+router.post('/api/sessions/:id/join', requireApiAuth, async (req, res) => {
   try {
-    const updated = joinSession(Number(req.params.id), req.session.user.id);
+    const updated = await joinSession(Number(req.params.id), req.session.user.id);
     return res.json(updated);
   } catch (err) {
     return handleError(res, err);
   }
 });
 
-router.post('/api/sessions/:id/leave', requireApiAuth, (req, res) => {
+router.post('/api/sessions/:id/leave', requireApiAuth, async (req, res) => {
   try {
-    const updated = leaveSession(Number(req.params.id), req.session.user.id);
+    const updated = await leaveSession(Number(req.params.id), req.session.user.id);
     return res.json(updated);
   } catch (err) {
     return handleError(res, err);
   }
 });
 
-router.put('/api/sessions/:id', requireApiAuth, (req, res) => {
+router.put('/api/sessions/:id', requireApiAuth, async (req, res) => {
   try {
-    const updated = editSession(
+    const updated = await editSession(
       Number(req.params.id),
       {
         startTime: req.body.start_time,
@@ -129,9 +137,9 @@ router.put('/api/sessions/:id', requireApiAuth, (req, res) => {
   }
 });
 
-router.delete('/api/sessions/:id', requireApiAuth, (req, res) => {
+router.delete('/api/sessions/:id', requireApiAuth, async (req, res) => {
   try {
-    const result = cancelSession(Number(req.params.id), req.session.user.id);
+    const result = await cancelSession(Number(req.params.id), req.session.user.id);
     return res.json(result);
   } catch (err) {
     return handleError(res, err);

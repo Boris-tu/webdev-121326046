@@ -205,22 +205,22 @@ async function handle(msg) {
 
       try {
         if (name === 'upcoming_sessions') {
-          const list = sessionsService.getUpcomingSessions();
+          const list = await sessionsService.getUpcomingSessions();
           return textResult(msg.id, JSON.stringify(list), false);
         }
 
         if (name === 'my_sessions') {
-          const list = sessionsService.getMyUpcomingSessions(user.id);
+          const list = await sessionsService.getMyUpcomingSessions(user.id);
           return textResult(msg.id, JSON.stringify(list), false);
         }
 
         if (name === 'join_session') {
-          const updated = sessionsService.joinSession(Number(args.session_id), user.id);
+          const updated = await sessionsService.joinSession(Number(args.session_id), user.id);
           return textResult(msg.id, JSON.stringify(updated), false);
         }
 
         if (name === 'cancel_session') {
-          const result = sessionsService.cancelSession(Number(args.session_id), user.id);
+          const result = await sessionsService.cancelSession(Number(args.session_id), user.id);
           return textResult(msg.id, JSON.stringify(result), false);
         }
       } catch (err) {

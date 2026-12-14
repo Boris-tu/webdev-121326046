@@ -39,11 +39,11 @@ function timesOverlap(startA, endA, startB, endB) {
   return new Date(startA) < new Date(endB) && new Date(startB) < new Date(endA);
 }
 
-export function getGroups() {
+export async function getGroups() {
   return listStudyGroups();
 }
 
-export function createGroup({ title, organizerId }) {
+export async function createGroup({ title, organizerId }) {
   const cleanTitle = String(title || '').trim();
   if (!cleanTitle) {
     throw new ServiceError(400, 'Group title is required');
@@ -51,28 +51,24 @@ export function createGroup({ title, organizerId }) {
   return createStudyGroup({ title: cleanTitle, organizerId });
 }
 
-export function getUpcomingSessions(now = new Date()) {
-  const rows = listAllSessionsWithCounts();
-  return rows
-    .filter((row) => new Date(row.start_time) > now)
-    .map(formatSession);
+export async function getUpcomingSessions(now = new Date()) {
+  const rows = await listAllSessionsWithCounts();
+  return rows.filter((row) => new Date(row.start_time) > now).map(formatSession);
 }
 
-export function getMyUpcomingSessions(userId, now = new Date()) {
-  const rows = listSessionsForUser(userId);
-  return rows
-    .filter((row) => new Date(row.start_time) > now)
-    .map(formatSession);
+export async function getMyUpcomingSessions(userId, now = new Date()) {
+  const rows = await listSessionsForUser(userId);
+  return rows.filter((row) => new Date(row.start_time) > now).map(formatSession);
 }
 
-export function getSessionDetail(sessionId, userId) {
-  const row = findSessionById(sessionId);
+export async function getSessionDetail(sessionId, userId) {
+  const row = await findSessionById(sessionId);
   if (!row) {
     throw new ServiceError(404, 'Session not found');
   }
   const formatted = formatSession(row);
   const isOrganizer = row.organizer_id === userId;
-  const isRegistered = Boolean(findRegistration(sessionId, userId));
+  const isRegistered = Boolean(await findRegistration(sessionId, userId));
 
   const detail = {
     ...formatted,
@@ -81,14 +77,14 @@ export function getSessionDetail(sessionId, userId) {
   };
 
   if (isOrganizer) {
-    detail.registrations = listRegistrationsForSession(sessionId);
+    detail.registrations = await listRegistrationsForSession(sessionId);
   }
 
   return detail;
 }
 
-export function scheduleSession({ groupId, startTime, endTime, capacity, userId }) {
-  const group = findStudyGroupById(groupId);
+export async function scheduleSession({ groupId, startTime, endTime, capacity, userId }) {
+  const group = await findStudyGroupById(groupId);
   if (!group) {
     throw new ServiceError(404, 'Study group not found');
   }
@@ -106,13 +102,13 @@ export function scheduleSession({ groupId, startTime, endTime, capacity, userId 
     throw new ServiceError(400, 'Capacity must be a positive whole number');
   }
 
-  const existing = listSessionsByGroupId(groupId);
+  const existing = await listSessionsByGroupId(groupId);
   const clash = existing.find((s) => timesOverlap(startTime, endTime, s.start_time, s.end_time));
   if (clash) {
     throw new ServiceError(409, 'This session overlaps an existing session in the same study group');
   }
 
-  const created = createSessionRecord({
+  const created = await createSessionRecord({
     groupId,
     startTime: start.toISOString(),
     endTime: end.toISOString(),
@@ -121,13 +117,13 @@ export function scheduleSession({ groupId, startTime, endTime, capacity, userId 
   return formatSession(created);
 }
 
-export function joinSession(sessionId, userId) {
-  const session = findSessionById(sessionId);
+export async function joinSession(sessionId, userId) {
+  const session = await findSessionById(sessionId);
   if (!session) {
     throw new ServiceError(404, 'Session not found');
   }
 
-  if (findRegistration(sessionId, userId)) {
+  if (await findRegistration(sessionId, userId)) {
     throw new ServiceError(409, 'You are already registered for this session');
   }
 
@@ -136,7 +132,7 @@ export function joinSession(sessionId, userId) {
     throw new ServiceError(409, 'This session is full');
   }
 
-  const mySessions = listSessionsForUser(userId);
+  const mySessions = await listSessionsForUser(userId);
   const clash = mySessions.find((s) =>
     timesOverlap(session.start_time, session.end_time, s.start_time, s.end_time)
   );
@@ -144,21 +140,21 @@ export function joinSession(sessionId, userId) {
     throw new ServiceError(409, 'This session overlaps another session you are registered for');
   }
 
-  createRegistration(sessionId, userId);
-  return formatSession(findSessionById(sessionId));
+  await createRegistration(sessionId, userId);
+  return formatSession(await findSessionById(sessionId));
 }
 
-export function leaveSession(sessionId, userId) {
-  const session = findSessionById(sessionId);
+export async function leaveSession(sessionId, userId) {
+  const session = await findSessionById(sessionId);
   if (!session) {
     throw new ServiceError(404, 'Session not found');
   }
-  deleteRegistration(sessionId, userId);
-  return formatSession(findSessionById(sessionId));
+  await deleteRegistration(sessionId, userId);
+  return formatSession(await findSessionById(sessionId));
 }
 
-export function editSession(sessionId, { startTime, endTime, capacity }, userId) {
-  const session = findSessionById(sessionId);
+export async function editSession(sessionId, { startTime, endTime, capacity }, userId) {
+  const session = await findSessionById(sessionId);
   if (!session) {
     throw new ServiceError(404, 'Session not found');
   }
@@ -176,13 +172,15 @@ export function editSession(sessionId, { startTime, endTime, capacity }, userId)
     throw new ServiceError(400, 'Capacity must be a positive whole number');
   }
 
-  const existing = listSessionsByGroupId(session.group_id).filter((s) => s.id !== session.id);
+  const existing = (await listSessionsByGroupId(session.group_id)).filter(
+    (s) => s.id !== session.id
+  );
   const clash = existing.find((s) => timesOverlap(startTime, endTime, s.start_time, s.end_time));
   if (clash) {
     throw new ServiceError(409, 'This session overlaps an existing session in the same study group');
   }
 
-  const updated = updateSessionRecord(sessionId, {
+  const updated = await updateSessionRecord(sessionId, {
     startTime: start.toISOString(),
     endTime: end.toISOString(),
     capacity: cap,
@@ -190,8 +188,8 @@ export function editSession(sessionId, { startTime, endTime, capacity }, userId)
   return formatSession(updated);
 }
 
-export function cancelSession(sessionId, userId) {
-  const session = findSessionById(sessionId);
+export async function cancelSession(sessionId, userId) {
+  const session = await findSessionById(sessionId);
   if (!session) {
     throw new ServiceError(404, 'Session not found');
   }
@@ -199,6 +197,6 @@ export function cancelSession(sessionId, userId) {
     throw new ServiceError(403, 'Only the group organizer can cancel this session');
   }
 
-  deleteSessionById(sessionId);
+  await deleteSessionById(sessionId);
   return { cancelled: true, session_id: sessionId };
 }

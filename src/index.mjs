@@ -5,6 +5,7 @@ import authRoutes from './routes/auth.mjs';
 import sessionRoutes from './routes/sessions.mjs';
 
 const app = express();
+app.set('trust proxy', 1);
 
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
@@ -16,9 +17,14 @@ app.use(
     cookie: {
       httpOnly: true,
       sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
     },
   })
 );
+
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
 
 app.use(authRoutes);
 app.use(sessionRoutes);

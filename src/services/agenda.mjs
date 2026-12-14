@@ -55,7 +55,7 @@ export async function generateSessionAgenda(
   sessionId,
   { goalNotes = '', fetchImpl = fetch, timeoutMs = 5000, apiKey = process.env.GEMINI_API_KEY } = {}
 ) {
-  const session = findSessionById(sessionId);
+  const session = await findSessionById(sessionId);
   if (!session) {
     throw new ServiceError(404, 'Session not found');
   }
@@ -83,7 +83,8 @@ export async function generateSessionAgenda(
     .filter(Boolean)
     .join(' ');
 
-  const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+ const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   try {
     const res = await fetchImpl(url, {

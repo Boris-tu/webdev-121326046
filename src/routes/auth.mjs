@@ -59,7 +59,7 @@ router.get('/auth/google/callback', async (req, res) => {
       code: String(code),
       redirectUri: getRedirectUri(req),
     });
-    const user = authenticateGoogleProfile(profile);
+    const user = await authenticateGoogleProfile(profile);
     req.session.user = user;
     return res.redirect('/sessions');
   } catch (err) {

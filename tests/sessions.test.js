@@ -26,8 +26,8 @@ describe('Core study group & session rules (AC-2 to AC-5)', () => {
     access = await import('../src/data/access.mjs');
 
     const hash = await bcrypt.hash('password123', 10);
-    access.createUser({ email: 'member1@example.com', passwordHash: hash });
-    access.createUser({ email: 'member2@example.com', passwordHash: hash });
+    await access.createUser({ email: 'member1@example.com', passwordHash: hash });
+    await access.createUser({ email: 'member2@example.com', passwordHash: hash });
 
     await new Promise((resolve) => {
       server = app.listen(0, () => {
@@ -68,7 +68,7 @@ describe('Core study group & session rules (AC-2 to AC-5)', () => {
     });
     assert.equal(firstJoin.status, 200);
 
-    const beforeCount = access.listRegistrationsForSession(session.id).length;
+    const beforeCount = (await access.listRegistrationsForSession(session.id)).length;
     assert.equal(beforeCount, 1);
 
     const secondJoin = await fetch(`${baseUrl}/api/sessions/${session.id}/join`, {
@@ -78,7 +78,7 @@ describe('Core study group & session rules (AC-2 to AC-5)', () => {
     assert.equal(secondJoin.status, 409);
     const body = await secondJoin.json();
     assert.equal(body.error, 'This session is full');
-    assert.equal(access.listRegistrationsForSession(session.id).length, beforeCount);
+    assert.equal((await access.listRegistrationsForSession(session.id)).length, beforeCount);
   });
 
   it('AC-3 scheduling an overlapping session in the same group returns 409 and inserts no row', async () => {
@@ -98,7 +98,7 @@ describe('Core study group & session rules (AC-2 to AC-5)', () => {
     });
     assert.equal(okRes.status, 201);
 
-    const beforeCount = access.listSessionsByGroupId(group.id).length;
+    const beforeCount = (await access.listSessionsByGroupId(group.id)).length;
 
     const s2Start = new Date(Date.now() + 73 * 3600 * 1000).toISOString();
     const s2End = new Date(Date.now() + 75 * 3600 * 1000).toISOString();
@@ -110,7 +110,7 @@ describe('Core study group & session rules (AC-2 to AC-5)', () => {
     assert.equal(clashRes.status, 409);
     const body = await clashRes.json();
     assert.match(body.error, /overlap/i);
-    assert.equal(access.listSessionsByGroupId(group.id).length, beforeCount);
+    assert.equal((await access.listSessionsByGroupId(group.id)).length, beforeCount);
   });
 
   it('AC-4 joining a session that overlaps another registered session returns 409 and leaves registrations unchanged', async () => {
@@ -154,7 +154,7 @@ describe('Core study group & session rules (AC-2 to AC-5)', () => {
     assert.equal(joinB.status, 409);
     const body = await joinB.json();
     assert.match(body.error, /overlap/i);
-    assert.equal(access.listRegistrationsForSession(sessB.id).length, 0);
+    assert.equal((await access.listRegistrationsForSession(sessB.id)).length, 0);
   });
 
   it('AC-5 organizer sees registered members; regular member gets 403 on edit/cancel and sessions stay unchanged', async () => {
@@ -197,7 +197,7 @@ describe('Core study group & session rules (AC-2 to AC-5)', () => {
     });
     assert.equal(cancelRes.status, 403);
 
-    const stillThere = access.findSessionById(session.id);
+    const stillThere = await access.findSessionById(session.id);
     assert.ok(stillThere);
     assert.equal(stillThere.capacity, 5);
   });

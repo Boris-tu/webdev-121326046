@@ -9,7 +9,7 @@ describe('AI study agenda generator (AC-7)', () => {
   before(async () => {
     ({ generateSessionAgenda } = await import('../src/services/agenda.mjs'));
     ({ getUpcomingSessions } = await import('../src/services/sessions.mjs'));
-    const upcoming = getUpcomingSessions();
+    const upcoming = await getUpcomingSessions();
     assert.ok(upcoming.length > 0, 'Expected at least one seeded upcoming session');
     sessionId = upcoming[0].id;
   });

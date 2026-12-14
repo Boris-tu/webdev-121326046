@@ -10,7 +10,7 @@ import { ServiceError } from './sessions.mjs';
 export async function authenticateLocal(email, password) {
   if (!email || !password) return null;
 
-  const user = findUserByEmail(email.trim().toLowerCase());
+  const user = await findUserByEmail(email.trim().toLowerCase());
   if (!user || !user.password_hash) return null;
 
   const valid = await bcrypt.compare(password, user.password_hash);
@@ -79,14 +79,14 @@ export async function exchangeGoogleCode({ code, redirectUri, fetchImpl = fetch 
   };
 }
 
-export function authenticateGoogleProfile({ googleId, email, emailVerified }) {
+export async function authenticateGoogleProfile({ googleId, email, emailVerified }) {
   if (!googleId || !email) {
     throw new ServiceError(400, 'Incomplete Google profile');
   }
 
   const normalizedEmail = email.trim().toLowerCase();
 
-  const byGoogleId = findUserByGoogleId(googleId);
+  const byGoogleId = await findUserByGoogleId(googleId);
   if (byGoogleId) {
     return { id: byGoogleId.id, email: byGoogleId.email };
   }
@@ -95,13 +95,13 @@ export function authenticateGoogleProfile({ googleId, email, emailVerified }) {
     throw new ServiceError(403, 'Google email is not verified and cannot be linked');
   }
 
-  const byEmail = findUserByEmail(normalizedEmail);
+  const byEmail = await findUserByEmail(normalizedEmail);
   if (byEmail) {
-    const linked = linkGoogleIdToUser(byEmail.id, googleId);
+    const linked = await linkGoogleIdToUser(byEmail.id, googleId);
     return { id: linked.id, email: linked.email };
   }
 
-  const created = createUser({
+  const created = await createUser({
     email: normalizedEmail,
     passwordHash: null,
     googleId,

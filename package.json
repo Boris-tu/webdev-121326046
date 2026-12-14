@@ -6,7 +6,7 @@
   "directories": {
     "doc": "docs"
   },
- "scripts": {
+  "scripts": {
     "test": "NODE_ENV=test node --test tests/*.test.js",
     "coverage": "NODE_ENV=test node --test --experimental-test-coverage --test-coverage-include='src/services/**' --test-coverage-exclude='tests/**' --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=100 tests/*.test.js && NODE_ENV=test node --test --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-exclude='tests/**' --test-coverage-lines=80 tests/*.test.js",
     "start": "node src/index.mjs",
@@ -28,6 +28,7 @@
     "better-sqlite3": "^13.2.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "express-session": "^1.19.0"
+    "express-session": "^1.19.0",
+    "pg": "^8.23.1"
   }
 }

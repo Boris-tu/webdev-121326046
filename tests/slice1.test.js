@@ -87,7 +87,7 @@ describe('Slice 1: Sign-in and upcoming sessions list', () => {
     const beforeSessions = await beforeRes.json();
     assert.equal(beforeSessions.length, 1);
 
-    deleteSessionById(beforeSessions[0].id);
+    await deleteSessionById(beforeSessions[0].id);
 
     const afterRes = await fetch(`${baseUrl}/api/sessions`, {
       headers: { Cookie: sessionCookie },
