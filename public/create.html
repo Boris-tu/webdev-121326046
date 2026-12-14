@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Group &amp; Session — Study Groups</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 560px; margin: 2rem auto; padding: 0 1rem; }
+    label { display: block; margin-top: 0.8rem; font-weight: 600; }
+    input, select { width: 100%; padding: 0.45rem; margin-top: 0.25rem; box-sizing: border-box; }
+    button { margin-top: 1rem; padding: 0.55rem 1.1rem; cursor: pointer; }
+    section { margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid #ddd; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="/sessions">&larr; Back to sessions</a></p>
+    <h1>Create Study Group or Session</h1>
+
+    <section>
+      <h2>New Study Group</h2>
+      <form id="group-form">
+        <label for="group-title">Group Title</label>
+        <input id="group-title" required>
+        <button type="submit">Create Group</button>
+        <p id="group-status" role="status"></p>
+      </form>
+    </section>
+
+    <section>
+      <h2>Schedule a Session</h2>
+      <form id="session-form">
+        <label for="group-select">Study Group</label>
+        <select id="group-select" required></select>
+
+        <label for="start-time">Start Time</label>
+        <input id="start-time" type="datetime-local" required>
+
+        <label for="end-time">End Time</label>
+        <input id="end-time" type="datetime-local" required>
+
+        <label for="capacity">Capacity</label>
+        <input id="capacity" type="number" min="1" value="5" required>
+
+        <button type="submit">Schedule Session</button>
+        <p id="session-status" role="status"></p>
+      </form>
+    </section>
+  </main>
+  <script>
+    async function loadGroups() {
+      const res = await fetch('/api/groups');
+      if (res.status === 401) { window.location.href = '/login'; return; }
+      const groups = await res.json();
+      const sel = document.getElementById('group-select');
+      sel.innerHTML = groups.map((g) => `<option value="${g.id}">${g.title}</option>`).join('');
+    }
+
+    document.getElementById('group-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('group-title').value;
+      const res = await fetch('/api/groups', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title }),
+      });
+      const data = await res.json();
+      document.getElementById('group-status').textContent = res.ok ? `Created group "${data.title}".` : data.error;
+      loadGroups();
+    });
+
+    document.getElementById('session-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          group_id: Number(document.getElementById('group-select').value),
+          start_time: new Date(document.getElementById('start-time').value).toISOString(),
+          end_time: new Date(document.getElementById('end-time').value).toISOString(),
+          capacity: Number(document.getElementById('capacity').value),
+        }),
+      });
+      const data = await res.json();
+      document.getElementById('session-status').textContent = res.ok ? 'Session scheduled!' : data.error;
+    });
+
+    loadGroups();
+  </script>
+</body>
+</html>

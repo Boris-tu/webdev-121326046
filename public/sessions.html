@@ -6,13 +6,18 @@
   <title>Upcoming Sessions — Study Groups</title>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
     ul { list-style: none; padding: 0; }
     li { border: 1px solid #ccc; border-radius: 6px; padding: 1rem; margin-bottom: 1rem; }
+    a { color: #0b57d0; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Upcoming Study Sessions</h1>
+    <nav>
+      <h1>Upcoming Study Sessions</h1>
+      <a href="/create">+ Create Group / Session</a>
+    </nav>
     <ul id="sessions-list" aria-live="polite">
       <li>Loading sessions...</li>
     </ul>
@@ -35,7 +40,10 @@
         const li = document.createElement('li');
         const start = new Date(s.start_time).toLocaleString();
         const end = new Date(s.end_time).toLocaleString();
-        li.textContent = `${s.group_title} — ${start} to ${end} — Free places: ${s.free_places}`;
+        const link = document.createElement('a');
+        link.href = `/sessions/${s.id}`;
+        link.textContent = `${s.group_title} — ${start} to ${end} — Free places: ${s.free_places}`;
+        li.appendChild(link);
         list.appendChild(li);
       }
     }

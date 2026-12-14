@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Session Details — Study Groups</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    button { padding: 0.5rem 1rem; margin-right: 0.5rem; cursor: pointer; }
+    .status { margin-top: 1rem; font-weight: 600; }
+    section { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #ddd; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="/sessions">&larr; Back to sessions</a></p>
+    <h1 id="title">Loading session...</h1>
+    <p id="meta"></p>
+    <div>
+      <button id="join-btn" type="button">Join session</button>
+      <button id="leave-btn" type="button" hidden>Leave session</button>
+      <button id="cancel-btn" type="button" hidden>Cancel session</button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+
+    <section id="registrations-section" hidden>
+      <h2>Registered Members</h2>
+      <ul id="registrations-list"></ul>
+    </section>
+
+    <section>
+      <h2>Suggested Study Agenda (AI)</h2>
+      <label for="goal-notes">Optional goal notes:</label><br>
+      <input id="goal-notes" type="text" placeholder="e.g. practice async/await" style="width: 100%; padding: 0.4rem; margin: 0.5rem 0;">
+      <button id="agenda-btn" type="button">Generate suggested agenda</button>
+      <p id="agenda-note"></p>
+      <ul id="agenda-list"></ul>
+    </section>
+  </main>
+  <script>
+    const sessionId = window.location.pathname.split('/').pop();
+    const statusEl = document.getElementById('status');
+
+    async function loadDetail() {
+      const res = await fetch(`/api/sessions/${sessionId}`);
+      if (res.status === 401) { window.location.href = '/login'; return; }
+      if (!res.ok) {
+        document.getElementById('title').textContent = 'Session not found';
+        return;
+      }
+      const s = await res.json();
+      document.getElementById('title').textContent = s.group_title;
+      document.getElementById('meta').textContent =
+        `${new Date(s.start_time).toLocaleString()} to ${new Date(s.end_time).toLocaleString()} — Free places: ${s.free_places} / ${s.capacity}`;
+
+      document.getElementById('join-btn').hidden = s.is_registered;
+      document.getElementById('leave-btn').hidden = !s.is_registered;
+      document.getElementById('cancel-btn').hidden = !s.is_organizer;
+
+      if (s.is_organizer && s.registrations) {
+        const sec = document.getElementById('registrations-section');
+        const list = document.getElementById('registrations-list');
+        sec.hidden = false;
+        list.innerHTML = s.registrations.length
+          ? s.registrations.map((u) => `<li>${u.email}</li>`).join('')
+          : '<li>No members registered yet.</li>';
+      }
+    }
+
+    document.getElementById('join-btn').addEventListener('click', async () => {
+      const res = await fetch(`/api/sessions/${sessionId}/join`, { method: 'POST' });
+      const data = await res.json();
+      statusEl.textContent = res.ok ? 'Joined session.' : data.error;
+      loadDetail();
+    });
+
+    document.getElementById('leave-btn').addEventListener('click', async () => {
+      const res = await fetch(`/api/sessions/${sessionId}/leave`, { method: 'POST' });
+      const data = await res.json();
+      statusEl.textContent = res.ok ? 'Left session.' : data.error;
+      loadDetail();
+    });
+
+    document.getElementById('cancel-btn').addEventListener('click', async () => {
+      const res = await fetch(`/api/sessions/${sessionId}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (res.ok) { window.location.href = '/sessions'; } else { statusEl.textContent = data.error; }
+    });
+
+    document.getElementById('agenda-btn').addEventListener('click', async () => {
+      const notes = document.getElementById('goal-notes').value;
+      const noteEl = document.getElementById('agenda-note');
+      const listEl = document.getElementById('agenda-list');
+      noteEl.textContent = 'Generating suggestion...';
+      listEl.innerHTML = '';
+      const res = await fetch(`/api/sessions/${sessionId}/agenda`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ goal_notes: notes }),
+      });
+      const data = await res.json();
+      if (!res.ok) { noteEl.textContent = data.error || 'Could not generate agenda.'; return; }
+      noteEl.textContent = data.notice ? `Suggestion (${data.notice})` : 'AI-generated suggestion:';
+      listEl.innerHTML = data.items
+        .map((i) => `<li><strong>${i.title}</strong> (${i.minutes} min): ${i.description}</li>`)
+        .join('');
+    });
+
+    loadDetail();
+  </script>
+</body>
+</html>

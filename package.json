@@ -7,7 +7,7 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "NODE_ENV=test node --test tests/slice1.test.js",
+    "test": "NODE_ENV=test node --test tests/*.test.js",
     "start": "node src/index.mjs",
     "mcp": "node mcp-server/server.js"
   },
