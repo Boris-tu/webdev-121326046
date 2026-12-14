@@ -52,3 +52,9 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
   - **AC-5 (organizer permissions):** `getSessionDetail` checks if the logged-in user matches the group's `organizer_id` and only includes the `registrations` list if they do. `scheduleSession`, `editSession`, and `cancelSession` all check `organizer_id` and return `403` if a regular member tries to call them.
 - **Known gap found in review:** The capacity and overlap checks run in JS before the `INSERT`, not inside a database transaction. If two requests hit the server at the exact same time, both could pass the check before either writes. I noted this in `SPEC.md`.
 - **Checkpoint:** `npm test` passed 8/8 (`tests/slice1.test.js` and `tests/sessions.test.js`).
+## Exercise 3 — Slice 3 (AI Study Agenda — AC-7)
+- **Plan:**
+  1. Add `src/services/agenda.mjs` to generate a suggested study agenda using Gemini (`generativelanguage.googleapis.com`) with an `AbortSignal.timeout` and a deterministic fallback (10% review / 70% core work / 20% wrap-up) when the key is missing, the call fails, or the request times out.
+  2. Add `POST /api/sessions/:id/agenda` in `src/routes/sessions.mjs` (auth-protected; delegates directly to the service with no model code in the route).
+  3. Add `tests/agenda.test.js` testing `AC-7` with an injected fake `fetch` client (both valid Gemini output and timeout/error fallback, zero real network calls) and update `SPEC.md` traceability.
+- **Changed in review:** (to be filled after verification)
