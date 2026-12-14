@@ -2,9 +2,23 @@ const readline = require('node:readline');
 const fs = require('node:fs');
 const path = require('node:path');
 
+// Keep stdout strictly for JSON-RPC messages; send any library logs (e.g. db migrations) to stderr.
+console.log = (...args) => console.error(...args);
+
 const lectures = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'lectures.json'), 'utf8')
 );
+
+let servicesPromise = null;
+function loadServices() {
+  if (!servicesPromise) {
+    servicesPromise = Promise.all([
+      import('../src/services/auth.mjs'),
+      import('../src/services/sessions.mjs'),
+    ]).then(([authService, sessionsService]) => ({ authService, sessionsService }));
+  }
+  return servicesPromise;
+}
 
 function textResult(id, text, isError) {
   return {
@@ -13,6 +27,17 @@ function textResult(id, text, isError) {
     result: { content: [{ type: 'text', text: text }], isError: isError },
   };
 }
+
+const authProperties = {
+  email: {
+    type: 'string',
+    description: 'Caller account email (optional if MCP_USER_EMAIL is set)',
+  },
+  password: {
+    type: 'string',
+    description: 'Caller account password (optional if MCP_USER_PASSWORD is set)',
+  },
+};
 
 const tools = [
   {
@@ -42,13 +67,68 @@ const tools = [
       required: ['query'],
     },
   },
+  {
+    name: 'upcoming_sessions',
+    description:
+      'List upcoming study sessions with group title, start/end times, and free places. Requires an authenticated user.',
+    inputSchema: {
+      type: 'object',
+      properties: { ...authProperties },
+    },
+  },
+  {
+    name: 'my_sessions',
+    description:
+      'List upcoming study sessions the authenticated caller is registered for.',
+    inputSchema: {
+      type: 'object',
+      properties: { ...authProperties },
+    },
+  },
+  {
+    name: 'join_session',
+    description:
+      'Register the authenticated caller for a study session, enforcing capacity and time-overlap rules.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        session_id: { type: 'integer', description: 'ID of the session to join' },
+        ...authProperties,
+      },
+      required: ['session_id'],
+    },
+  },
+  {
+    name: 'cancel_session',
+    description:
+      'Cancel a study session by ID. Only the group organizer may cancel their session.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        session_id: { type: 'integer', description: 'ID of the session to cancel' },
+        ...authProperties,
+      },
+      required: ['session_id'],
+    },
+  },
 ];
 
 function send(reply) {
   process.stdout.write(JSON.stringify(reply) + '\n');
 }
 
-function handle(msg) {
+async function authenticateCaller(args) {
+  const { authService } = await loadServices();
+  const email = args.email || process.env.MCP_USER_EMAIL;
+  const password = args.password || process.env.MCP_USER_PASSWORD;
+  const user = await authService.authenticateLocal(email, password);
+  if (!user) {
+    return null;
+  }
+  return user;
+}
+
+async function handle(msg) {
   if (msg.method === 'initialize') {
     return {
       jsonrpc: '2.0',
@@ -56,7 +136,7 @@ function handle(msg) {
       result: {
         protocolVersion: msg.params.protocolVersion,
         capabilities: { tools: {} },
-        serverInfo: { name: 'lectures', version: '0.1.0' },
+        serverInfo: { name: 'study-groups', version: '0.2.0' },
       },
     };
   }
@@ -106,6 +186,48 @@ function handle(msg) {
       return textResult(msg.id, text, false);
     }
 
+    if (
+      name === 'upcoming_sessions' ||
+      name === 'my_sessions' ||
+      name === 'join_session' ||
+      name === 'cancel_session'
+    ) {
+      const user = await authenticateCaller(args);
+      if (!user) {
+        return textResult(
+          msg.id,
+          'Authentication required: provide valid email and password.',
+          true
+        );
+      }
+
+      const { sessionsService } = await loadServices();
+
+      try {
+        if (name === 'upcoming_sessions') {
+          const list = sessionsService.getUpcomingSessions();
+          return textResult(msg.id, JSON.stringify(list), false);
+        }
+
+        if (name === 'my_sessions') {
+          const list = sessionsService.getMyUpcomingSessions(user.id);
+          return textResult(msg.id, JSON.stringify(list), false);
+        }
+
+        if (name === 'join_session') {
+          const updated = sessionsService.joinSession(Number(args.session_id), user.id);
+          return textResult(msg.id, JSON.stringify(updated), false);
+        }
+
+        if (name === 'cancel_session') {
+          const result = sessionsService.cancelSession(Number(args.session_id), user.id);
+          return textResult(msg.id, JSON.stringify(result), false);
+        }
+      } catch (err) {
+        return textResult(msg.id, err.message || 'Tool execution failed', true);
+      }
+    }
+
     return {
       jsonrpc: '2.0',
       id: msg.id,
@@ -125,20 +247,24 @@ function handle(msg) {
 }
 
 const lines = readline.createInterface({ input: process.stdin });
+let queue = Promise.resolve();
+
 lines.on('line', (line) => {
   if (!line.trim()) return;
-  console.error('got: ' + line);
-  let msg;
-  try {
-    msg = JSON.parse(line);
-  } catch {
-    send({
-      jsonrpc: '2.0',
-      id: null,
-      error: { code: -32700, message: 'Parse error' },
-    });
-    return;
-  }
-  const reply = handle(msg);
-  if (reply) send(reply);
+  queue = queue.then(async () => {
+    console.error('got: ' + line);
+    let msg;
+    try {
+      msg = JSON.parse(line);
+    } catch {
+      send({
+        jsonrpc: '2.0',
+        id: null,
+        error: { code: -32700, message: 'Parse error' },
+      });
+      return;
+    }
+    const reply = await handle(msg);
+    if (reply) send(reply);
+  });
 });
