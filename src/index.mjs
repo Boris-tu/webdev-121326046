@@ -9,6 +9,7 @@ app.set('trust proxy', 1);
 
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
+app.use(express.static('public'));
 app.use(
   session({
     secret: process.env.SESSION_SECRET || 'dev-session-secret',
@@ -33,11 +34,18 @@ app.get('/', (req, res) => {
   res.redirect(req.session.user ? '/sessions' : '/login');
 });
 
-if (process.env.NODE_ENV !== 'test') {
-  const port = process.env.PORT || 3000;
-  app.listen(port, () => {
-    console.log(`Server running at http://localhost:${port}`);
+export function startServer(port = process.env.PORT || 3000) {
+  return new Promise((resolve) => {
+    const server = app.listen(port, () => {
+      console.log(`Server running at http://localhost:${server.address().port}`);
+      resolve(server);
+    });
   });
+}
+
+/* node:coverage ignore next 3 */
+if (process.env.NODE_ENV !== 'test') {
+  await startServer();
 }
 
 export { app };

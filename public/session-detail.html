@@ -4,24 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Session Details — Study Groups</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
-    button { padding: 0.5rem 1rem; margin-right: 0.5rem; cursor: pointer; }
-    .status { margin-top: 1rem; font-weight: 600; }
-    section { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #ddd; }
-  </style>
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <main>
-    <p><a href="/sessions">&larr; Back to sessions</a></p>
+    <nav class="topbar" aria-label="Main navigation">
+      <a href="/sessions">&larr; Back to sessions</a>
+      <form method="POST" action="/logout" style="margin: 0;">
+        <button type="submit" class="secondary">Sign out</button>
+      </form>
+    </nav>
     <h1 id="title">Loading session...</h1>
-    <p id="meta"></p>
+    <p id="meta" style="min-height: 1.5rem;"></p>
     <div>
       <button id="join-btn" type="button">Join session</button>
       <button id="leave-btn" type="button" hidden>Leave session</button>
       <button id="cancel-btn" type="button" hidden>Cancel session</button>
     </div>
-    <p id="status" class="status" role="status"></p>
+    <p id="status" class="banner" role="status"></p>
 
     <section id="registrations-section" hidden>
       <h2>Registered Members</h2>
@@ -30,11 +30,12 @@
 
     <section>
       <h2>Suggested Study Agenda (AI)</h2>
-      <label for="goal-notes">Optional goal notes:</label><br>
-      <input id="goal-notes" type="text" placeholder="e.g. practice async/await" style="width: 100%; padding: 0.4rem; margin: 0.5rem 0;">
+      <p class="muted">Generated suggestions are starting points and may need review for your group.</p>
+      <label for="goal-notes">Optional goal notes</label>
+      <input id="goal-notes" type="text" placeholder="e.g. practice async/await">
       <button id="agenda-btn" type="button">Generate suggested agenda</button>
-      <p id="agenda-note"></p>
-      <ul id="agenda-list"></ul>
+      <p id="agenda-note" role="status"></p>
+      <ul id="agenda-list" style="min-height: 4rem;"></ul>
     </section>
   </main>
   <script>
@@ -46,6 +47,7 @@
       if (res.status === 401) { window.location.href = '/login'; return; }
       if (!res.ok) {
         document.getElementById('title').textContent = 'Session not found';
+        document.getElementById('join-btn').hidden = true;
         return;
       }
       const s = await res.json();
@@ -70,40 +72,60 @@
     document.getElementById('join-btn').addEventListener('click', async () => {
       const res = await fetch(`/api/sessions/${sessionId}/join`, { method: 'POST' });
       const data = await res.json();
-      statusEl.textContent = res.ok ? 'Joined session.' : data.error;
+      statusEl.className = res.ok ? 'banner success' : 'banner error';
+      statusEl.textContent = res.ok ? 'Joined session.' : (data.error || 'Could not join session.');
       loadDetail();
     });
 
     document.getElementById('leave-btn').addEventListener('click', async () => {
       const res = await fetch(`/api/sessions/${sessionId}/leave`, { method: 'POST' });
       const data = await res.json();
-      statusEl.textContent = res.ok ? 'Left session.' : data.error;
+      statusEl.className = res.ok ? 'banner success' : 'banner error';
+      statusEl.textContent = res.ok ? 'Left session.' : (data.error || 'Could not leave session.');
       loadDetail();
     });
 
     document.getElementById('cancel-btn').addEventListener('click', async () => {
       const res = await fetch(`/api/sessions/${sessionId}`, { method: 'DELETE' });
       const data = await res.json();
-      if (res.ok) { window.location.href = '/sessions'; } else { statusEl.textContent = data.error; }
+      if (res.ok) {
+        window.location.href = '/sessions';
+      } else {
+        statusEl.className = 'banner error';
+        statusEl.textContent = data.error || 'Could not cancel session.';
+      }
     });
 
     document.getElementById('agenda-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('agenda-btn');
       const notes = document.getElementById('goal-notes').value;
       const noteEl = document.getElementById('agenda-note');
       const listEl = document.getElementById('agenda-list');
+      btn.disabled = true;
+      btn.textContent = 'Generating...';
       noteEl.textContent = 'Generating suggestion...';
       listEl.innerHTML = '';
-      const res = await fetch(`/api/sessions/${sessionId}/agenda`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ goal_notes: notes }),
-      });
-      const data = await res.json();
-      if (!res.ok) { noteEl.textContent = data.error || 'Could not generate agenda.'; return; }
-      noteEl.textContent = data.notice ? `Suggestion (${data.notice})` : 'AI-generated suggestion:';
-      listEl.innerHTML = data.items
-        .map((i) => `<li><strong>${i.title}</strong> (${i.minutes} min): ${i.description}</li>`)
-        .join('');
+      try {
+        const res = await fetch(`/api/sessions/${sessionId}/agenda`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ goal_notes: notes }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          noteEl.textContent = data.error || 'Could not generate agenda.';
+          return;
+        }
+        noteEl.textContent = data.notice ? `Suggested draft (${data.notice})` : 'AI-generated suggestion:';
+        listEl.innerHTML = data.items
+          .map((i) => `<li><strong>${i.title}</strong> (${i.minutes} min): ${i.description}</li>`)
+          .join('');
+      } catch {
+        noteEl.textContent = 'Could not generate agenda due to a network error.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate suggested agenda';
+      }
     });
 
     loadDetail();
