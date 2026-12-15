@@ -66,7 +66,8 @@ Opening `/sessions` on a warm instance produces the following network requests:
 3. **Medium — No rate limiting on `/login` or `/api/sessions/:id/agenda`:** An automated client could brute-force local passwords or exhaust Gemini API quota. *Mitigation:* Add `express-rate-limit` on `/login` and `/api/sessions/:id/agenda`.
 4. **Medium — HTML escaping in client-side `innerHTML` templates:** `public/create.html` and `public/session-detail.html` interpolate group titles and AI agenda fields into `innerHTML`. *Mitigation:* Switch to `document.createElement` + `textContent` across all client renderers.
 5. **Low — No UI form for editing an existing session:** `PUT /api/sessions/:id` is implemented and covered by service tests, but `public/session-detail.html` currently exposes Join, Leave, and Cancel buttons without an inline Edit form.
-- **How I checked:** Reviewed production startup logs on Render (`connect.session() MemoryStore` warning) and audited `public/*.html` and `src/routes/`.
+6. **Low — Former demo credentials in earlier Git history:** Earlier commits on `main` (prior to `be0c025`) contained a hardcoded local demo seed password. History was intentionally left unrewritten because the seeded `test@example.com` user and all related rows were deleted from the production Neon database, `NODE_ENV=production` disables automatic seeding, and current `HEAD` requires `DEMO_PASSWORD` or generates a random password—so the historical credentials no longer open any account. *Mitigation:* Keep `test@example.com` removed from production and avoid force-pushing rewritten history.
+- **How I checked:** Reviewed production startup logs on Render (`connect.session() MemoryStore` warning), audited `public/*.html`, `src/routes/`, and `git log`, and verified `SELECT email FROM users;` in Neon returns only `fragilevaca@gmail.com`.
 
 ## The model feature in production
 
