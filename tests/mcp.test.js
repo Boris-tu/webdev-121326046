@@ -59,7 +59,7 @@ describe('MCP project tools (AC-8)', () => {
         method: 'tools/call',
         params: {
           name: 'upcoming_sessions',
-          arguments: { email: 'test@example.com', password: 'password123' },
+          arguments: { email: 'test@example.com', password: (process.env.DEMO_PASSWORD || 'password123') },
         },
       },
       {
@@ -71,7 +71,7 @@ describe('MCP project tools (AC-8)', () => {
           arguments: {
             session_id: 1,
             email: 'test@example.com',
-            password: 'password123',
+            password: (process.env.DEMO_PASSWORD || 'password123'),
           },
         },
       },
@@ -81,7 +81,7 @@ describe('MCP project tools (AC-8)', () => {
         method: 'tools/call',
         params: {
           name: 'my_sessions',
-          arguments: { email: 'test@example.com', password: 'password123' },
+          arguments: { email: 'test@example.com', password: (process.env.DEMO_PASSWORD || 'password123') },
         },
       },
       {
@@ -93,7 +93,7 @@ describe('MCP project tools (AC-8)', () => {
           arguments: {
             session_id: 1,
             email: 'test@example.com',
-            password: 'password123',
+            password: (process.env.DEMO_PASSWORD || 'password123'),
           },
         },
       },

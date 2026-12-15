@@ -1,5 +1,6 @@
 import Database from 'better-sqlite3';
 import pg from 'pg';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import bcrypt from 'bcrypt';
@@ -16,6 +17,7 @@ export async function createDatabase({
   databaseUrl = process.env.DATABASE_URL,
   nodeEnv = process.env.NODE_ENV,
   seedDemo = process.env.SEED_DEMO === 'true',
+  demoPassword = process.env.DEMO_PASSWORD,
   databaseSsl = process.env.DATABASE_SSL,
   dbPath,
   PoolClass = Pool,
@@ -101,11 +103,15 @@ export async function createDatabase({
     }
   }
 
-  if (['development', 'test'].includes(nodeEnv) || seedDemo) {
+  if (nodeEnv !== 'production' && (['development', 'test'].includes(nodeEnv) || seedDemo)) {
     const row = await db.get('SELECT COUNT(*) AS count FROM users');
     if (Number(row.count) === 0) {
       console.log('Seeding database...');
-      const passwordHash = await bcrypt.hash('password123', 10);
+      const rawPassword = demoPassword || crypto.randomBytes(16).toString('hex');
+      if (!demoPassword && nodeEnv === 'development') {
+        console.log(`Generated local dev password for test@example.com: ${rawPassword}`);
+      }
+      const passwordHash = await bcrypt.hash(rawPassword, 10);
 
       const user = await db.get(
         'INSERT INTO users (email, password_hash) VALUES (?, ?) RETURNING id',

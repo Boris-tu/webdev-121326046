@@ -26,7 +26,7 @@ describe('HTTP routes coverage (auth & sessions)', () => {
     const res = await fetch(`${baseUrl}/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ email: 'test@example.com', password: 'password123' }),
+      body: new URLSearchParams({ email: 'test@example.com', password: (process.env.DEMO_PASSWORD || 'password123') }),
       redirect: 'manual',
     });
     assert.equal(res.status, 302);

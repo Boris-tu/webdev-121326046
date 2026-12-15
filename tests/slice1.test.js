@@ -37,7 +37,7 @@ describe('Slice 1: Sign-in and upcoming sessions list', () => {
     const loginRes = await fetch(`${baseUrl}/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'test@example.com', password: 'password123' }),
+      body: JSON.stringify({ email: 'test@example.com', password: (process.env.DEMO_PASSWORD || 'password123') }),
       redirect: 'manual',
     });
     assert.equal(loginRes.status, 302);

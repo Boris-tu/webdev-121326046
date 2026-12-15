@@ -5,17 +5,18 @@
 - **Production URL:** https://webdev-121326046.onrender.com
 - **Health endpoint:** `GET https://webdev-121326046.onrender.com/health` → `200 {"status":"ok"}`
 - **Database:** Neon Serverless Postgres (`eu-central-1`, Frankfurt) connected via `DATABASE_URL` (`pg` connection pool with TLS).
-- **How I checked:** Ran `curl -sS https://webdev-121326046.onrender.com/health`, authenticated via `POST /login` with `test@example.com` / `password123`, completed the live Google OAuth 2.0 flow (`/auth/google` → Google account prompt → `/auth/google/callback`), and queried `GET /api/sessions` with the returned `HttpOnly` session cookie to confirm Postgres migrations (`0001_init.sql`) and user/session data persisted across requests.
+- **How I checked:** Ran `curl -sS https://webdev-121326046.onrender.com/health`, signed in with a test account created locally during initial verification, removed the seeded demo account from Neon production, completed the live Google OAuth 2.0 flow (`/auth/google` → Google account prompt → `/auth/google/callback`), and queried `GET /api/sessions` with the returned `HttpOnly` session cookie to confirm Postgres migrations (`0001_init.sql`) and user/session data persisted across requests.
 
 ## Environment variables
 
 | Variable | Required | Purpose | Where configured |
 | :--- | :--- | :--- | :--- |
-| `NODE_ENV` | Yes | Set to `production` on Render (enables `secure` session cookies and skips automatic test seeding unless `SEED_DEMO=true`). | Render Environment Variables |
+| `NODE_ENV` | Yes | Set to `production` on Render (enables `secure` session cookies and disables automatic demo seeding). | Render Environment Variables |
 | `PORT` | Auto | Listening port injected by Render (`10000` in production, defaults to `3000` locally). | Render runtime |
 | `DATABASE_URL` | Yes | Neon Postgres connection string (`postgresql://...?sslmode=require`). When unset, falls back to local SQLite (`database.db` or `:memory:` in tests). | Render Environment Variables |
 | `SESSION_SECRET` | Yes | Secret key used by `express-session` to sign session cookies. | Render Environment Variables |
-| `SEED_DEMO` | Optional | Set to `true` for initial demo seeding when `users` is empty. | Render Environment Variables |
+| `SEED_DEMO` | Optional | Unset / `false` in production; only seeds a local non-production database when `NODE_ENV !== 'production'`. | Local `.env` only |
+| `DEMO_PASSWORD` | Optional | Optional local dev password for seeding; if omitted, `src/data/db.mjs` generates a random password via `crypto.randomBytes`. | Local `.env` only |
 | `GEMINI_API_KEY` | Optional | Google Gemini API key for `/api/sessions/:id/agenda`. Falls back to deterministic agenda generation when unset or unavailable. | Render Environment Variables |
 | `GOOGLE_CLIENT_ID` | Optional | Google OAuth 2.0 client ID for `/auth/google` (configured in production on Render). | Render Environment Variables |
 | `GOOGLE_CLIENT_SECRET` | Optional | Google OAuth 2.0 client secret for `/auth/google/callback` (configured in production on Render). | Render Environment Variables |
@@ -39,7 +40,7 @@ Screen examined: **Upcoming Study Sessions (`/sessions` in `public/sessions.html
 2. **Empty:** When `GET /api/sessions` returns `[]` (no future sessions), the list renders `"No upcoming sessions yet. Select \"+ Create Group / Session\" above to schedule one."`
 3. **Error:** If `GET /api/sessions` fails with a non-OK status or network error, `#error-banner` (`role="alert"`) renders a readable message (`"Could not load upcoming sessions. Please refresh the page."`) without raw JSON or stack traces; `401` redirects cleanly to `/login`.
 4. **Success:** Renders each upcoming session card with group title, localized start/end window, and live `free_places` count linking to `/sessions/:id`.
-- **How I checked:** Verified all four states in Chrome DevTools (using network throttling for Loading, an empty DB for Empty, request blocking for Error, and seeded Neon data for Success); see `docs/UI.md`.
+- **How I checked:** Verified all four states in Chrome DevTools (using network throttling for Loading, an empty DB for Empty, request blocking for Error, and live Neon data for Success); see `docs/UI.md`.
 
 ## The request waterfall
 
@@ -55,13 +56,13 @@ Opening `/sessions` on a warm instance produces the following network requests:
 - **Authentication & session cookies:** Passwords are hashed with `bcrypt` (cost factor 10, not stored or returned in API responses). Session cookies are configured in `src/index.mjs` with `httpOnly: true`, `sameSite: 'lax'`, `secure: true` in production behind `app.set('trust proxy', 1)`, and destroyed server-side on `POST /logout`.
 - **OAuth CSRF protection & account linking:** `/auth/google` generates a 128-bit `crypto.randomBytes(16)` `state` parameter stored in the server session and verified on `/auth/google/callback`; unverified Google emails (`email_verified !== true`) are rejected with `403` before account linking.
 - **Authorization & SQL injection prevention:** Organizer-only operations (`scheduleSession`, `editSession`, `cancelSession`) enforce `organizer_id === userId` in `src/services/sessions.mjs` (`403` otherwise). Every SQL query in `src/data/access.mjs` uses parameterized placeholders (`?` / `$1, $2`).
-- **Secrets hygiene:** `.env` is gitignored and verified absent by `checks/ex4.mjs`; production secrets live exclusively in Render environment variables.
-- **How I checked:** Audited `src/index.mjs`, `src/routes/auth.mjs`, `src/services/auth.mjs`, `src/services/sessions.mjs`, and `src/data/access.mjs`, and verified cookie flags (`HttpOnly; Secure; SameSite=Lax`) via `curl -I`.
+- **Secrets hygiene:** `.env` is gitignored and verified absent by `checks/ex4.mjs`; production secrets live exclusively in Render environment variables, and no hardcoded passwords remain in `src/`.
+- **How I checked:** Audited `src/index.mjs`, `src/data/db.mjs`, `src/routes/auth.mjs`, `src/services/auth.mjs`, `src/services/sessions.mjs`, and `src/data/access.mjs`, and verified cookie flags (`HttpOnly; Secure; SameSite=Lax`) via `curl -I`.
 
 ## Known gaps, ranked by risk
 
 1. **High — In-memory `express-session` store (`MemoryStore`):** Sessions are stored in Node process memory, so a Render restart or horizontal scale-out logs active users out and leaks memory over long uptimes. *Mitigation:* Replace `MemoryStore` with `connect-pg-simple` backed by the existing Neon Postgres pool.
-2. **Medium — No self-service local sign-up or password reset:** New users can self-register via Google OAuth (`/auth/google`), while users who opt out of Google can only sign in with local credentials if an account already exists in `users` (such as the seeded `test@example.com` demo user). *Mitigation:* Add a `POST /register` endpoint and email-based password reset flow.
+2. **Medium — No self-service local sign-up or password reset:** The demo seed account was removed from production, so new production users sign in via Google OAuth (`/auth/google`), while users who opt out of Google have no self-service registration or password-reset screen. *Mitigation:* Add a `POST /register` endpoint and email-based password reset flow.
 3. **Medium — No rate limiting on `/login` or `/api/sessions/:id/agenda`:** An automated client could brute-force local passwords or exhaust Gemini API quota. *Mitigation:* Add `express-rate-limit` on `/login` and `/api/sessions/:id/agenda`.
 4. **Medium — HTML escaping in client-side `innerHTML` templates:** `public/create.html` and `public/session-detail.html` interpolate group titles and AI agenda fields into `innerHTML`. *Mitigation:* Switch to `document.createElement` + `textContent` across all client renderers.
 5. **Low — No UI form for editing an existing session:** `PUT /api/sessions/:id` is implemented and covered by service tests, but `public/session-detail.html` currently exposes Join, Leave, and Cancel buttons without an inline Edit form.

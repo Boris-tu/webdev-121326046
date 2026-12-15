@@ -25,7 +25,7 @@ describe('Core study group & session rules (AC-2 to AC-5)', () => {
     const { app } = await import('../src/index.mjs');
     access = await import('../src/data/access.mjs');
 
-    const hash = await bcrypt.hash('password123', 10);
+    const hash = await bcrypt.hash((process.env.DEMO_PASSWORD || 'test-local-secret'), 10);
     await access.createUser({ email: 'member1@example.com', passwordHash: hash });
     await access.createUser({ email: 'member2@example.com', passwordHash: hash });
 
@@ -36,9 +36,9 @@ describe('Core study group & session rules (AC-2 to AC-5)', () => {
       });
     });
 
-    organizerCookie = await loginAs('test@example.com', 'password123');
-    memberCookie = await loginAs('member1@example.com', 'password123');
-    member2Cookie = await loginAs('member2@example.com', 'password123');
+    organizerCookie = await loginAs('test@example.com', (process.env.DEMO_PASSWORD || 'test-local-secret'));
+    memberCookie = await loginAs('member1@example.com', (process.env.DEMO_PASSWORD || 'test-local-secret'));
+    member2Cookie = await loginAs('member2@example.com', (process.env.DEMO_PASSWORD || 'test-local-secret'));
   });
 
   after(async () => {

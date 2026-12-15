@@ -71,17 +71,46 @@ describe('100% coverage for db.mjs, index.mjs, and route branches', () => {
         databaseUrl: '',
         nodeEnv: 'development',
         seedDemo: false,
+        demoPassword: '',
       });
       assert.equal((await firstFileDb.all('SELECT email FROM users')).length, 1);
       await firstFileDb.close();
 
       const secondFileDb = await createDatabase({
         databaseUrl: '',
-        nodeEnv: 'production',
-        seedDemo: true,
+        nodeEnv: 'development',
+        seedDemo: false,
       });
       assert.equal((await secondFileDb.all('SELECT email FROM users')).length, 1);
       await secondFileDb.close();
+
+      const prodSkipDb = await createDatabase({
+        databaseUrl: '',
+        nodeEnv: 'production',
+        seedDemo: true,
+        dbPath: path.join(tmpDir, 'prod.db'),
+      });
+      assert.equal((await prodSkipDb.all('SELECT email FROM users')).length, 0);
+      await prodSkipDb.close();
+
+      const stagingSkipDb = await createDatabase({
+        databaseUrl: '',
+        nodeEnv: 'staging',
+        seedDemo: false,
+        dbPath: path.join(tmpDir, 'staging-skip.db'),
+      });
+      assert.equal((await stagingSkipDb.all('SELECT email FROM users')).length, 0);
+      await stagingSkipDb.close();
+
+      const stagingSeedDb = await createDatabase({
+        databaseUrl: '',
+        nodeEnv: 'staging',
+        seedDemo: true,
+        demoPassword: 'custom-seed-pass',
+        dbPath: path.join(tmpDir, 'staging-seed.db'),
+      });
+      assert.equal((await stagingSeedDb.all('SELECT email FROM users')).length, 1);
+      await stagingSeedDb.close();
     } finally {
       process.chdir(origCwd);
       fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -101,7 +130,7 @@ describe('100% coverage for db.mjs, index.mjs, and route branches', () => {
       const loginRes = await fetch(`${baseUrl}/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ email: 'test@example.com', password: 'password123' }),
+        body: new URLSearchParams({ email: 'test@example.com', password: (process.env.DEMO_PASSWORD || 'password123') }),
         redirect: 'manual',
       });
       const cookie = loginRes.headers.get('set-cookie').split(';')[0];
@@ -229,7 +258,7 @@ describe('100% coverage for db.mjs, index.mjs, and route branches', () => {
       const loginRes = await fetch(`${baseUrl}/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ email: 'test@example.com', password: 'password123' }),
+        body: new URLSearchParams({ email: 'test@example.com', password: (process.env.DEMO_PASSWORD || 'password123') }),
         redirect: 'manual',
       });
       const cookie = loginRes.headers.get('set-cookie').split(';')[0];
