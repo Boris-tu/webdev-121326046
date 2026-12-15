@@ -5,7 +5,7 @@
 - **Production URL:** https://webdev-121326046.onrender.com
 - **Health endpoint:** `GET https://webdev-121326046.onrender.com/health` → `200 {"status":"ok"}`
 - **Database:** Neon Serverless Postgres (`eu-central-1`, Frankfurt) connected via `DATABASE_URL` (`pg` connection pool with TLS).
-- **How I checked:** Ran `curl -sS https://webdev-121326046.onrender.com/health`, authenticated via `POST /login` with `test@example.com` / `password123`, and queried `GET /api/sessions` with the returned `HttpOnly` session cookie to confirm Postgres migrations (`0001_init.sql`) and seeded data persisted across requests.
+- **How I checked:** Ran `curl -sS https://webdev-121326046.onrender.com/health`, authenticated via `POST /login` with `test@example.com` / `password123`, completed the live Google OAuth 2.0 flow (`/auth/google` → Google account prompt → `/auth/google/callback`), and queried `GET /api/sessions` with the returned `HttpOnly` session cookie to confirm Postgres migrations (`0001_init.sql`) and user/session data persisted across requests.
 
 ## Environment variables
 
@@ -17,11 +17,11 @@
 | `SESSION_SECRET` | Yes | Secret key used by `express-session` to sign session cookies. | Render Environment Variables |
 | `SEED_DEMO` | Optional | Set to `true` for initial demo seeding when `users` is empty. | Render Environment Variables |
 | `GEMINI_API_KEY` | Optional | Google Gemini API key for `/api/sessions/:id/agenda`. Falls back to deterministic agenda generation when unset or unavailable. | Render Environment Variables |
-| `GOOGLE_CLIENT_ID` | Optional | Google OAuth 2.0 client ID for `/auth/google`. | Render Environment Variables |
-| `GOOGLE_CLIENT_SECRET` | Optional | Google OAuth 2.0 client secret for `/auth/google/callback`. | Render Environment Variables |
-| `GOOGLE_REDIRECT_URI` | Optional | Explicit OAuth callback URL (`https://webdev-121326046.onrender.com/auth/google/callback`). | Render Environment Variables |
+| `GOOGLE_CLIENT_ID` | Optional | Google OAuth 2.0 client ID for `/auth/google` (configured in production on Render). | Render Environment Variables |
+| `GOOGLE_CLIENT_SECRET` | Optional | Google OAuth 2.0 client secret for `/auth/google/callback` (configured in production on Render). | Render Environment Variables |
+| `GOOGLE_REDIRECT_URI` | Optional | Explicit OAuth callback URL (`https://webdev-121326046.onrender.com/auth/google/callback`, configured in production on Render). | Render Environment Variables |
 
-- **How I checked:** Verified `.env` is excluded by `.gitignore` and absent from `git status`, `.env.example` documents every variable with placeholder values, and Render booted cleanly using only the configured environment variables.
+- **How I checked:** Verified `.env` is excluded by `.gitignore` and absent from `git status`, `.env.example` documents every variable with placeholder values, and Render booted cleanly using the configured environment variables.
 
 ## What happens when things fail
 
@@ -29,7 +29,7 @@
 - **Gemini API timeout, 429 rate limit, or outage:** `generateSessionAgenda` (`src/services/agenda.mjs`) enforces an `AbortSignal.timeout(5000)` and catches any non-2xx HTTP response, network error, or malformed JSON output, returning HTTP `200` with a deterministic 3-block study agenda and `notice: "Fallback agenda used (AI provider unavailable or timed out)"`.
 - **Google OAuth outage or unconfigured credentials:** `/auth/google` returns `503 Google sign-in is not configured` when credentials are missing, and `/auth/google/callback` catches token/userinfo failures with `502` while local email/password login remains operational.
 - **Render free-tier cold start:** After ~15 minutes of inactivity, Render spins down the container; the next HTTP request takes about 20–40 seconds to wake the container and reconnect the `pg` pool to Neon before serving `/health` or `/login`.
-- **How I checked:** Verified timeout and HTTP error branches in `tests/agenda.test.js` and `tests/services-coverage.test.js`, OAuth 502/503 branches in `tests/routes.test.js`, and cold-start wake-up on `https://webdev-121326046.onrender.com/health`.
+- **How I checked:** Verified timeout and HTTP error branches in `tests/agenda.test.js` and `tests/services-coverage.test.js`, OAuth 502/503 branches in `tests/routes.test.js`, and cold-start wake-up plus live OAuth callback on `https://webdev-121326046.onrender.com`.
 
 ## The four states of one screen
 
@@ -46,13 +46,13 @@ Screen examined: **Upcoming Study Sessions (`/sessions` in `public/sessions.html
 Opening `/sessions` on a warm instance produces the following network requests:
 
 1. `GET /sessions` (`200 text/html`, ~3.2 KB) — Express serves `public/sessions.html` after checking `req.session.user` in memory.
-2. `GET /styles.css` (`200 text/css`, ~2.8 KB) — Loaded in `<head>` in parallel with HTML parsing.
+2. `GET /styles.css` (`200 text/css`, ~3.3 KB) — Loaded in `<head>` in parallel with HTML parsing.
 3. `GET /api/sessions` (`200 application/json`, ~220 B) — Triggered by `loadSessions()` on script execution; runs one `SELECT ... LEFT JOIN registrations ... GROUP BY s.id, g.id` query against Neon Postgres (~15–35 ms from Frankfurt Render to Frankfurt Neon).
 - **How I checked:** Measured in Chrome DevTools Network panel with cache disabled on `https://webdev-121326046.onrender.com/sessions`.
 
 ## Security basics checked
 
-- **Authentication & session cookies:** Passwords are hashed with `bcrypt` (cost factor 10, never stored or returned in API responses). Session cookies are configured in `src/index.mjs` with `httpOnly: true`, `sameSite: 'lax'`, `secure: true` in production behind `app.set('trust proxy', 1)`, and destroyed server-side on `POST /logout`.
+- **Authentication & session cookies:** Passwords are hashed with `bcrypt` (cost factor 10, not stored or returned in API responses). Session cookies are configured in `src/index.mjs` with `httpOnly: true`, `sameSite: 'lax'`, `secure: true` in production behind `app.set('trust proxy', 1)`, and destroyed server-side on `POST /logout`.
 - **OAuth CSRF protection & account linking:** `/auth/google` generates a 128-bit `crypto.randomBytes(16)` `state` parameter stored in the server session and verified on `/auth/google/callback`; unverified Google emails (`email_verified !== true`) are rejected with `403` before account linking.
 - **Authorization & SQL injection prevention:** Organizer-only operations (`scheduleSession`, `editSession`, `cancelSession`) enforce `organizer_id === userId` in `src/services/sessions.mjs` (`403` otherwise). Every SQL query in `src/data/access.mjs` uses parameterized placeholders (`?` / `$1, $2`).
 - **Secrets hygiene:** `.env` is gitignored and verified absent by `checks/ex4.mjs`; production secrets live exclusively in Render environment variables.
@@ -61,17 +61,18 @@ Opening `/sessions` on a warm instance produces the following network requests:
 ## Known gaps, ranked by risk
 
 1. **High — In-memory `express-session` store (`MemoryStore`):** Sessions are stored in Node process memory, so a Render restart or horizontal scale-out logs active users out and leaks memory over long uptimes. *Mitigation:* Replace `MemoryStore` with `connect-pg-simple` backed by the existing Neon Postgres pool.
-2. **Medium — No rate limiting on `/login` or `/api/sessions/:id/agenda`:** An automated client could brute-force local passwords or exhaust Gemini API quota. *Mitigation:* Add `express-rate-limit` on `/login` and `/api/sessions/:id/agenda`.
-3. **Medium — HTML escaping in client-side `innerHTML` templates:** `public/create.html` and `public/session-detail.html` interpolate group titles and AI agenda fields into `innerHTML`. *Mitigation:* Switch to `document.createElement` + `textContent` across all client renderers.
-4. **Low — No UI form for editing an existing session:** `PUT /api/sessions/:id` is implemented and tested at 100% service coverage, but `public/session-detail.html` currently exposes Join, Leave, and Cancel buttons without an inline Edit form.
+2. **Medium — No self-service local sign-up or password reset:** New users can self-register via Google OAuth (`/auth/google`), while users who opt out of Google can only sign in with local credentials if an account already exists in `users` (such as the seeded `test@example.com` demo user). *Mitigation:* Add a `POST /register` endpoint and email-based password reset flow.
+3. **Medium — No rate limiting on `/login` or `/api/sessions/:id/agenda`:** An automated client could brute-force local passwords or exhaust Gemini API quota. *Mitigation:* Add `express-rate-limit` on `/login` and `/api/sessions/:id/agenda`.
+4. **Medium — HTML escaping in client-side `innerHTML` templates:** `public/create.html` and `public/session-detail.html` interpolate group titles and AI agenda fields into `innerHTML`. *Mitigation:* Switch to `document.createElement` + `textContent` across all client renderers.
+5. **Low — No UI form for editing an existing session:** `PUT /api/sessions/:id` is implemented and covered by service tests, but `public/session-detail.html` currently exposes Join, Leave, and Cancel buttons without an inline Edit form.
 - **How I checked:** Reviewed production startup logs on Render (`connect.session() MemoryStore` warning) and audited `public/*.html` and `src/routes/`.
 
 ## The model feature in production
 
 - **Feature & provider:** Study session agenda generator (`POST /api/sessions/:id/agenda` in `src/services/agenda.mjs`), calling Google Gemini (`gemini-2.5-flash` via `generativelanguage.googleapis.com`).
-- **What data leaves the app:** Only the study group title (`session.group_title`), calculated session duration in minutes, and the user's optional `goal_notes` text are sent to Google's API. User emails, user IDs, passwords, session cookies, and attendee lists never leave the server.
+- **What data leaves the app:** Only the study group title (`session.group_title`), calculated session duration in minutes, and the user's optional `goal_notes` text are sent to Google's API. User emails, user IDs, passwords, session cookies, and attendee lists stay on the server.
 - **Cost per call:** Based on Google AI Gemini API pricing checked on **2026-12-14** for `gemini-2.5-flash` ($0.15 per 1M input tokens, $0.60 per 1M output tokens), one agenda request uses ~120 input tokens and ~180 output tokens, costing approximately **$0.00013 (~0.013 cents)** per request (or **$0.00** on the Gemini API free tier).
-- **Behavior when provider is down or slow:** Enforces a 5-second timeout (`AbortSignal.timeout(5000)`). On timeout, HTTP 429/5xx, missing key, or invalid JSON, `generateSessionAgenda` falls back deterministically to a 3-part agenda (`Review & Warm-up`, `Core Practice`, `Wrap-up & Next Steps`) with an explicit fallback notice so the page never breaks.
+- **Behavior when provider is down or slow:** Enforces a 5-second timeout (`AbortSignal.timeout(5000)`). On timeout, HTTP 429/5xx, missing key, or invalid JSON, `generateSessionAgenda` falls back deterministically to a 3-part agenda (`Review & Warm-up`, `Core Practice`, `Wrap-up & Next Steps`) with an explicit fallback notice so the page stays usable.
 - **How I checked:** Inspected `src/services/agenda.mjs`, verified outbound payload structure in `tests/agenda.test.js`, and tested fallback mode on the live deployment.
 
 ## The MCP server in production
