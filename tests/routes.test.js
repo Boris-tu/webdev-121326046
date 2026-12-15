@@ -1,6 +1,11 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD;
+if (!DEMO_PASSWORD) {
+  throw new Error('DEMO_PASSWORD environment variable is required to run tests');
+}
+
 describe('HTTP routes coverage (auth & sessions)', () => {
   let server;
   let baseUrl;
@@ -26,7 +31,7 @@ describe('HTTP routes coverage (auth & sessions)', () => {
     const res = await fetch(`${baseUrl}/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ email: 'test@example.com', password: (process.env.DEMO_PASSWORD || 'password123') }),
+      body: new URLSearchParams({ email: 'test@example.com', password: DEMO_PASSWORD }),
       redirect: 'manual',
     });
     assert.equal(res.status, 302);

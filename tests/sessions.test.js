@@ -2,6 +2,11 @@ const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcrypt');
 
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD;
+if (!DEMO_PASSWORD) {
+  throw new Error('DEMO_PASSWORD environment variable is required to run tests');
+}
+
 describe('Core study group & session rules (AC-2 to AC-5)', () => {
   let server;
   let baseUrl;
@@ -25,7 +30,7 @@ describe('Core study group & session rules (AC-2 to AC-5)', () => {
     const { app } = await import('../src/index.mjs');
     access = await import('../src/data/access.mjs');
 
-    const hash = await bcrypt.hash((process.env.DEMO_PASSWORD || 'test-local-secret'), 10);
+    const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
     await access.createUser({ email: 'member1@example.com', passwordHash: hash });
     await access.createUser({ email: 'member2@example.com', passwordHash: hash });
 
@@ -36,9 +41,9 @@ describe('Core study group & session rules (AC-2 to AC-5)', () => {
       });
     });
 
-    organizerCookie = await loginAs('test@example.com', (process.env.DEMO_PASSWORD || 'test-local-secret'));
-    memberCookie = await loginAs('member1@example.com', (process.env.DEMO_PASSWORD || 'test-local-secret'));
-    member2Cookie = await loginAs('member2@example.com', (process.env.DEMO_PASSWORD || 'test-local-secret'));
+    organizerCookie = await loginAs('test@example.com', DEMO_PASSWORD);
+    memberCookie = await loginAs('member1@example.com', DEMO_PASSWORD);
+    member2Cookie = await loginAs('member2@example.com', DEMO_PASSWORD);
   });
 
   after(async () => {

@@ -5,6 +5,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD;
+if (!DEMO_PASSWORD) {
+  throw new Error('DEMO_PASSWORD environment variable is required to run tests');
+}
+
 describe('100% coverage for db.mjs, index.mjs, and route branches', () => {
   it('covers all branches in src/data/db.mjs (Postgres defaults, SQLite file path, and existing-seed skip)', async () => {
     const { createDatabase, toPgSql } = await import('../src/data/db.mjs');
@@ -130,7 +135,7 @@ describe('100% coverage for db.mjs, index.mjs, and route branches', () => {
       const loginRes = await fetch(`${baseUrl}/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ email: 'test@example.com', password: (process.env.DEMO_PASSWORD || 'password123') }),
+        body: new URLSearchParams({ email: 'test@example.com', password: DEMO_PASSWORD }),
         redirect: 'manual',
       });
       const cookie = loginRes.headers.get('set-cookie').split(';')[0];
@@ -258,7 +263,7 @@ describe('100% coverage for db.mjs, index.mjs, and route branches', () => {
       const loginRes = await fetch(`${baseUrl}/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ email: 'test@example.com', password: (process.env.DEMO_PASSWORD || 'password123') }),
+        body: new URLSearchParams({ email: 'test@example.com', password: DEMO_PASSWORD }),
         redirect: 'manual',
       });
       const cookie = loginRes.headers.get('set-cookie').split(';')[0];

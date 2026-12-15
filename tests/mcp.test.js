@@ -42,6 +42,11 @@ function runMcpRequests(requests) {
   });
 }
 
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD;
+if (!DEMO_PASSWORD) {
+  throw new Error('DEMO_PASSWORD environment variable is required to run tests');
+}
+
 describe('MCP project tools (AC-8)', () => {
   it('AC-8 lists project tools and enforces auth + service-layer rules over stdio', async () => {
     const replies = await runMcpRequests([
@@ -59,7 +64,7 @@ describe('MCP project tools (AC-8)', () => {
         method: 'tools/call',
         params: {
           name: 'upcoming_sessions',
-          arguments: { email: 'test@example.com', password: (process.env.DEMO_PASSWORD || 'password123') },
+          arguments: { email: 'test@example.com', password: DEMO_PASSWORD },
         },
       },
       {
@@ -71,7 +76,7 @@ describe('MCP project tools (AC-8)', () => {
           arguments: {
             session_id: 1,
             email: 'test@example.com',
-            password: (process.env.DEMO_PASSWORD || 'password123'),
+            password: DEMO_PASSWORD,
           },
         },
       },
@@ -81,7 +86,7 @@ describe('MCP project tools (AC-8)', () => {
         method: 'tools/call',
         params: {
           name: 'my_sessions',
-          arguments: { email: 'test@example.com', password: (process.env.DEMO_PASSWORD || 'password123') },
+          arguments: { email: 'test@example.com', password: DEMO_PASSWORD },
         },
       },
       {
@@ -93,7 +98,7 @@ describe('MCP project tools (AC-8)', () => {
           arguments: {
             session_id: 1,
             email: 'test@example.com',
-            password: (process.env.DEMO_PASSWORD || 'password123'),
+            password: DEMO_PASSWORD,
           },
         },
       },

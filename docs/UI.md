@@ -29,7 +29,7 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
 ## Keyboard and accessibility
 
 - [x] **The main flow works with the keyboard alone.** Sign in, do the core action, sign out, without touching the mouse.
-  - how I checked: Navigated solely with `Tab`, `Shift+Tab`, and `Enter` from `/login` (`test@example.com` / `password123`) → `/sessions` → `/sessions/1` → `Join session` → `Sign out` back to `/login`.
+  - how I checked: Navigated solely with `Tab`, `Shift+Tab`, and `Enter` from `/login` (signed in with the local test account) → `/sessions` → `/sessions/1` → `Join session` → `Sign out` back to `/login`.
 - [x] **The focused element is visible.** A `:focus-visible` outline that is not switched off.
   - how I checked: Inspected `public/styles.css` (`:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }`) and tabbed through every interactive link, input, select, and button across all 4 pages.
 - [x] **Text contrast is at least 4.5:1.** Name the tool you measured with.
